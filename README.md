@@ -1,32 +1,25 @@
-# React + TypeScript + Vite
+# Ninety-Five
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The word-clue party game (rules: [RULES.md](RULES.md)). React + Vite front end, a Cloudflare Worker with one Durable Object per game room (`worker/room.ts`), and a pure rules engine (`worker/game.ts`).
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+cp .dev.vars.example .dev.vars   # then fill in the two values
+bun install
+bun dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+| Variable | What |
+| :-- | :-- |
+| `OPENROUTER_API_KEY` | OpenRouter key. Used for Jev (`typesafe/jev-1.14`), which scores clues, checks clues are nouns and judges guesses. |
+| `REVEAL_MODEL` | Any OpenRouter chat model id. Picks the word the AI reveals when 10 clues miss 95%. |
+
+Words are dealt from `NOUNS.txt` (one per line, `#` comments allowed).
+
+## Test and deploy
+
+```bash
+bun test
+bunx wrangler secret put OPENROUTER_API_KEY && bunx wrangler secret put REVEAL_MODEL && bun run deploy
+```
