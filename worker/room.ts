@@ -1,15 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
 import nounsText from "../NOUNS.txt?raw";
-import { judgeGuesses, revealCandidates, scoreClue, scoreOnly } from "./ai.ts";
+import { judgeGuesses, scoreClue } from "./ai.ts";
 import * as g from "./game.ts";
 
 const NOUNS = g.parseNouns(nounsText);
 
 type Msg =
   | { t: "start" }
+  | { t: "laps"; n: number }
   | { t: "pick"; word: string }
   | { t: "clue"; word: string }
-  | { t: "reveal" }
   | { t: "guess"; word: string }
   | { t: "next" }
   | { t: "skip" }
@@ -75,6 +75,9 @@ export class Room extends DurableObject<Env> {
     const word = "word" in msg ? String(msg.word ?? "") : "";
     let err: string | null = null;
     switch (msg.t) {
+      case "laps":
+        err = g.setLaps(s, id, Number(msg.n));
+        break;
       case "start":
         err = g.start(s, id, NOUNS);
         break;
@@ -83,10 +86,6 @@ export class Room extends DurableObject<Env> {
         break;
       case "clue":
         err = await this.clue(id, word);
-        break;
-      case "reveal":
-        if (s.phase === "clues" && g.host(s)?.id === id && g.round(s).clues.length >= g.MAX_CLUES && !s.busy)
-          err = await this.reveal();
         break;
       case "guess":
         err = g.guess(s, id, word);
@@ -110,7 +109,7 @@ export class Room extends DurableObject<Env> {
     await this.afterChange();
   }
 
-  /** Scores a clue with Jev; on the 10th miss asks for the reveal. Returns an error for the host. */
+  /** Scores a clue with Jev. Returns an error for the host. */
   private async clue(id: string, word: string): Promise<string | null> {
     const s = this.s!;
     const err = g.checkClue(s, id, word);
@@ -122,35 +121,13 @@ export class Room extends DurableObject<Env> {
       const r = await scoreClue(this.env, g.norm(word), g.host(s)!.hidden!);
       if (this.where() !== at) return null; // turn was skipped meanwhile
       if (!r.noun) return `"${word.trim()}" isn't a noun. Try another clue.`;
-      if (g.addClue(s, word, r.score) === "reveal") return await this.reveal(true);
+      g.addClue(s, word, r.score);
       return null;
     } catch (e) {
       console.error("clue scoring failed", e);
       return "Scoring failed, try again.";
     } finally {
       s.busy = false;
-    }
-  }
-
-  /** The AI supplies the most associated word after 10 misses. */
-  private async reveal(alreadyBusy = false): Promise<string | null> {
-    const s = this.s!;
-    const at = this.where();
-    s.busy = true;
-    if (!alreadyBusy) this.broadcast();
-    try {
-      const hidden = g.host(s)!.hidden!;
-      let word = g.pickReveal(s, await revealCandidates(this.env, hidden, g.usedWords(s)));
-      word ??= g.pickReveal(s, await revealCandidates(this.env, hidden, g.usedWords(s)));
-      if (!word) return "The AI couldn't find a word to reveal. Press Reveal to retry.";
-      const score = await scoreOnly(this.env, word, hidden);
-      if (this.where() === at) g.addClue(s, word, score, true);
-      return null;
-    } catch (e) {
-      console.error("reveal failed", e);
-      return "The AI reveal failed. Press Reveal to retry.";
-    } finally {
-      if (!alreadyBusy) s.busy = false;
     }
   }
 

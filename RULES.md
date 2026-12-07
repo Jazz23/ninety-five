@@ -29,7 +29,7 @@ A turn has up to **3 rounds**. Each round has the same two steps.
 - Every player sees each clue and its similarity score as the host chooses them.  
 - The host may give up to **10 clues**.  
 - The round’s clues stop as soon as a clue scores **95% or higher**.  
-- If none of the 10 clues reaches 95%, the AI automatically reveals a word it rates most similar to the hidden word. This is a word the host did not give. The round’s clues then stop.
+- If none of the 10 clues reaches 95%, the host has failed: every other player scores a point, the host scores nothing for that round, and the host’s turn ends.
 
 ### 2. Guessing
 
@@ -42,6 +42,7 @@ A turn has up to **3 rounds**. Each round has the same two steps.
 | Event | Points |
 | :---- | :---- |
 | Your guess is correct | +1 |
+| The host gives 10 clues and none reaches 95% (every other player) | +1 |
 | As host, no one guessed after round 1 | +1 |
 | As host, no one guessed after round 2 | +2 |
 | As host, no one guessed after round 3 | +3 |

@@ -5,7 +5,7 @@ The word-clue party game (rules: [RULES.md](RULES.md)). React + Vite front end, 
 ## Run locally
 
 ```bash
-cp .dev.vars.example .dev.vars   # then fill in the two values
+cp .dev.vars.example .dev.vars   # then fill in your OpenRouter key
 bun install
 bun dev
 ```
@@ -13,13 +13,16 @@ bun dev
 | Variable | What |
 | :-- | :-- |
 | `OPENROUTER_API_KEY` | OpenRouter key. Used for Jev (`typesafe/jev-1.14`), which scores clues, checks clues are nouns and judges guesses. |
-| `REVEAL_MODEL` | Any OpenRouter chat model id. Picks the word the AI reveals when 10 clues miss 95%. |
 
 Words are dealt from `NOUNS.txt` (one per line, `#` comments allowed).
+
+## Calibrating clue scores
+
+`CALIBRATION.txt` lists `hidden word, clue, minimum score` or `hidden word, clue, max maximum score`, one pair per line. `bun run calibrate` asks Jev about every pair and refits the scoring so each pair stays within its limit: the curve's slope, and a gate that holds clues Jev doesn't call near-perfect at 94, so close associations can't end the round on their own. It then rewrites `worker/calibration.ts`; restart `bun dev` to pick it up.
 
 ## Test and deploy
 
 ```bash
 bun test
-bunx wrangler secret put OPENROUTER_API_KEY && bunx wrangler secret put REVEAL_MODEL && bun run deploy
+bunx wrangler secret put OPENROUTER_API_KEY && bun run deploy
 ```

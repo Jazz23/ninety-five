@@ -6,6 +6,7 @@ export const WORDS_DEALT = 3;
 export const MAX_CLUES = 10;
 export const MAX_ROUNDS = 3;
 export const STOP_SCORE = 95;
+export const MAX_LAPS = 10;
 
 export type Phase = "lobby" | "picking" | "clues" | "guessing" | "roundEnd" | "over";
 
@@ -20,7 +21,6 @@ export interface Player {
 export interface Clue {
   word: string;
   score: number;
-  revealed: boolean; // true when the AI supplied it after 10 misses
 }
 
 export interface Guess {
@@ -32,6 +32,7 @@ export interface Guess {
 export interface Round {
   clues: Clue[];
   guesses: Guess[];
+  failed?: boolean; // 10 clues, none at 95: everyone else scored and the turn ended
 }
 
 export interface State {
@@ -44,6 +45,9 @@ export interface State {
   rounds: Round[]; // rounds of the current turn
   pending: Record<string, string>; // guesses not yet revealed
   busy: boolean; // an AI call is in flight
+  laps: number; // times around the table, set by the creator
+  lap: number; // current lap, 1-based
+  deck: string[]; // undealt nouns; each lap deals fresh words from it
 }
 
 export type Rng = () => number;
@@ -60,7 +64,7 @@ export const singular = (s: string) => {
 export const sameWord = (a: string, b: string) => singular(a) === singular(b);
 
 export function newState(code: string, creatorId: string): State {
-  return { code, creatorId, players: [], phase: "lobby", order: [], turn: 0, rounds: [], pending: {}, busy: false };
+  return { code, creatorId, players: [], phase: "lobby", order: [], turn: 0, rounds: [], pending: {}, busy: false, laps: 1, lap: 1, deck: [] };
 }
 
 export const host = (s: State) => s.players.find((p) => p.id === s.order[s.turn]);
@@ -94,29 +98,45 @@ export function leaveLobby(s: State, id: string) {
   if (s.creatorId === id && s.players[0]) s.creatorId = s.players[0].id;
 }
 
+export function setLaps(s: State, by: string, laps: number): string | null {
+  if (by !== s.creatorId) return "Only the room creator can set laps.";
+  if (s.phase !== "lobby") return "The game has already started.";
+  if (!Number.isInteger(laps) || laps < 1 || laps > MAX_LAPS) return `Laps must be 1 to ${MAX_LAPS}.`;
+  s.laps = laps;
+  return null;
+}
+
 export function start(s: State, by: string, nouns: string[], rng: Rng = Math.random): string | null {
   if (by !== s.creatorId) return "Only the room creator can start.";
   if (s.phase !== "lobby") return "Already started.";
   if (s.players.length < MIN_PLAYERS) return `Need at least ${MIN_PLAYERS} players.`;
   const unique = [...new Map(nouns.map((n) => [singular(n), n.trim()])).values()].filter(Boolean);
-  if (unique.length < s.players.length * WORDS_DEALT) return "Not enough nouns in NOUNS.txt.";
-  const deck = shuffle(unique, rng);
-  s.players.forEach((p, i) => {
-    p.words = deck.slice(i * WORDS_DEALT, (i + 1) * WORDS_DEALT);
-    p.hidden = null;
-    p.score = 0;
-  });
+  if (unique.length < s.players.length * WORDS_DEALT * s.laps)
+    return `Not enough nouns in NOUNS.txt for ${s.laps} laps with ${s.players.length} players.`;
+  s.deck = shuffle(unique, rng);
+  for (const p of s.players) p.score = 0;
   s.order = shuffle(s.players.map((p) => p.id), rng);
-  s.phase = "picking";
+  s.lap = 1;
+  deal(s);
+  beginTurn(s, 0);
   return null;
 }
 
+/** Fresh words for everyone at the start of each lap; words never repeat within a game. */
+function deal(s: State) {
+  for (const p of s.players) {
+    p.words = s.deck.splice(0, WORDS_DEALT);
+    p.hidden = null;
+  }
+}
+
+/** The host picks their hidden word at the start of their own turn. */
 export function pick(s: State, id: string, word: string): string | null {
-  const p = player(s, id);
-  if (s.phase !== "picking" || !p) return "Not picking now.";
-  if (!p.words.includes(word)) return "Pick one of your words.";
-  p.hidden = word;
-  if (s.players.every((q) => q.hidden)) beginTurn(s, 0);
+  const h = host(s);
+  if (s.phase !== "picking" || !h || h.id !== id) return "Not your turn to pick.";
+  if (!h.words.includes(word)) return "Pick one of your words.";
+  h.hidden = word;
+  s.phase = "clues";
   return null;
 }
 
@@ -124,7 +144,7 @@ function beginTurn(s: State, turn: number) {
   s.turn = turn;
   s.rounds = [{ clues: [], guesses: [] }];
   s.pending = {};
-  s.phase = "clues";
+  s.phase = "picking";
 }
 
 /** Checks a clue before it goes to the AI. Returns an error, or null if the AI should score it. */
@@ -142,34 +162,23 @@ export function checkClue(s: State, by: string, clue: string): string | null {
   return null;
 }
 
-/** Words the reveal may not use: the hidden word and every clue this turn. */
-export function usedWords(s: State): string[] {
-  return [host(s)!.hidden!, ...s.rounds.flatMap((r) => r.clues.map((c) => c.word))];
-}
-
-/** The first candidate the AI may reveal, or null. */
-export function pickReveal(s: State, candidates: string[]): string | null {
-  const hidden = host(s)!.hidden!;
-  const used = usedWords(s);
-  return (
-    candidates
-      .map(norm)
-      .find(
-        (c) => c && !squash(c).includes(squash(hidden)) && !used.some((u) => sameWord(u, c)),
-      ) ?? null
-  );
-}
-
-/** Records a scored clue. Returns "reveal" when the AI must now supply a word. */
-export function addClue(s: State, clue: string, score: number, revealed = false): "guess" | "reveal" | "more" {
+/**
+ * Records a scored clue. At 95+ the clues stop and everyone guesses. If the 10th clue still misses,
+ * the host has failed: every other player scores 1, the host scores nothing, and the turn ends.
+ */
+export function addClue(s: State, clue: string, score: number): "guess" | "failed" | "more" {
   const r = round(s);
-  r.clues.push({ word: norm(clue), score: Math.max(0, Math.min(100, Math.round(score))), revealed });
-  if (revealed || score >= STOP_SCORE) {
+  r.clues.push({ word: norm(clue), score: Math.max(0, Math.min(100, Math.round(score))) });
+  if (score >= STOP_SCORE) {
     s.phase = "guessing";
     s.pending = {};
     return "guess";
   }
-  return r.clues.length >= MAX_CLUES ? "reveal" : "more";
+  if (r.clues.length < MAX_CLUES) return "more";
+  r.failed = true;
+  for (const p of s.players) if (p.id !== s.order[s.turn]) p.score += 1;
+  s.phase = "roundEnd";
+  return "failed";
 }
 
 export function guess(s: State, id: string, text: string): string | null {
@@ -206,7 +215,7 @@ export function resolveRound(s: State, correct: Record<string, boolean>) {
 export function advance(s: State) {
   if (s.phase !== "roundEnd") return;
   const found = round(s).guesses.some((g) => g.correct);
-  if (!found && s.rounds.length < MAX_ROUNDS) {
+  if (!found && !round(s).failed && s.rounds.length < MAX_ROUNDS) {
     s.rounds.push({ clues: [], guesses: [] });
     s.phase = "clues";
     return;
@@ -214,22 +223,22 @@ export function advance(s: State) {
   nextTurn(s);
 }
 
+/** Next host; after the last one, loop back to the first with new words, until the laps run out. */
 function nextTurn(s: State) {
-  if (s.turn + 1 >= s.order.length) s.phase = "over";
-  else beginTurn(s, s.turn + 1);
+  if (s.turn + 1 < s.order.length) return beginTurn(s, s.turn + 1);
+  if (s.lap >= s.laps) {
+    s.phase = "over";
+    return;
+  }
+  s.lap++;
+  deal(s);
+  beginTurn(s, 0);
 }
 
-/** Creator skips the turn of a disconnected host (no points), or random-picks for absent pickers. */
-export function skip(s: State, by: string, connected: Set<string>, rng: Rng = Math.random): string | null {
+/** Creator skips the turn of a disconnected host (no points). */
+export function skip(s: State, by: string, connected: Set<string>): string | null {
   if (by !== s.creatorId) return "Only the room creator can skip.";
-  if (s.phase === "picking") {
-    const absent = s.players.filter((p) => !p.hidden && !connected.has(p.id));
-    if (!absent.length) return "Everyone missing a word is still here.";
-    for (const p of absent) p.hidden = p.words[Math.floor(rng() * p.words.length)];
-    if (s.players.every((q) => q.hidden)) beginTurn(s, 0);
-    return null;
-  }
-  if (s.phase === "clues" || s.phase === "guessing") {
+  if (s.phase === "picking" || s.phase === "clues" || s.phase === "guessing") {
     if (connected.has(s.order[s.turn])) return "The host is still connected.";
     s.busy = false;
     nextTurn(s);
@@ -246,7 +255,7 @@ export const winners = (s: State) => {
 /** What one player may see: other players' words stay secret until the turn is over. */
 export function view(s: State, me: string, connected: Set<string>) {
   const hostId = s.order[s.turn];
-  const turnOver = s.phase === "over" || (s.phase === "roundEnd" && (round(s).guesses.some((g) => g.correct) || s.rounds.length >= MAX_ROUNDS));
+  const turnOver = s.phase === "over" || (s.phase === "roundEnd" && (round(s).guesses.some((g) => g.correct) || round(s).failed || s.rounds.length >= MAX_ROUNDS));
   return {
     code: s.code,
     me,
@@ -255,16 +264,18 @@ export function view(s: State, me: string, connected: Set<string>) {
     busy: s.busy,
     order: s.order,
     turn: s.turn,
-    hostId: s.phase === "lobby" || s.phase === "picking" ? null : hostId,
+    laps: s.laps,
+    lap: s.lap,
+    hostId: s.phase === "lobby" || s.phase === "over" ? null : hostId,
     rounds: s.rounds,
     players: s.players.map((p) => ({
       id: p.id,
       name: p.name,
       score: p.score,
       connected: connected.has(p.id),
-      picked: !!p.hidden,
       guessed: p.id in s.pending,
-      words: p.id === me ? p.words : [],
+      // You only see your dealt words while you're the host.
+      words: p.id === me && p.id === hostId && s.phase !== "lobby" && s.phase !== "over" ? p.words : [],
       hidden:
         p.id === me || s.phase === "over" || (p.id === hostId && turnOver) || s.order.slice(0, s.turn).includes(p.id)
           ? p.hidden

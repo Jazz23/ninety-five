@@ -124,7 +124,7 @@ footer a { color: var(--ink-mute); }
 .pill { font: 800 10px var(--label); letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--moss); color: var(--ink); }
 .pill.acc { background: var(--accent); color: var(--card-ink); }
 .pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
-.pick button { height: 120px; border-radius: 12px; border: 0; background: var(--card); color: var(--card-ink); font-family: var(--display); font-size: 22px; text-transform: uppercase; cursor: pointer; box-shadow: 0 5px 0 var(--shadow); padding: 8px; }
+.pick button { height: 120px; border-radius: 12px; border: 0; background: var(--card); color: var(--card-ink); font-family: var(--display); font-size: clamp(16px, 2.2vw, 22px); overflow-wrap: anywhere; text-transform: uppercase; cursor: pointer; box-shadow: 0 5px 0 var(--shadow); padding: 8px; }
 .pick button[aria-pressed="true"] { outline: 4px solid var(--accent); outline-offset: 4px; }
 .guesses { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .guesses li { padding: 6px 12px; border-radius: 999px; background: var(--felt-dark); font-size: 14px; }

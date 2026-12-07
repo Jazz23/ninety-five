@@ -11,8 +11,12 @@ function game(n = 3) {
   const s = g.newState("ABCD", "p0");
   for (let i = 0; i < n; i++) expect(g.join(s, `p${i}`, `P${i}`)).toBeNull();
   expect(g.start(s, "p0", nouns, seq())).toBeNull();
-  for (const p of s.players) expect(g.pick(s, p.id, p.words[0])).toBeNull();
+  pickHost(s);
   return s;
+}
+function pickHost(s: g.State) {
+  expect(s.phase).toBe("picking");
+  expect(g.pick(s, s.order[s.turn], g.host(s)!.words[0])).toBeNull();
 }
 const all = (s: g.State) => new Set(s.players.map((p) => p.id));
 const guessers = (s: g.State) => s.players.filter((p) => p.id !== s.order[s.turn]);
@@ -48,13 +52,18 @@ describe("setup", () => {
     expect([...s.order].sort()).toEqual(["p0", "p1", "p2", "p3"]);
     expect(s.phase).toBe("clues");
   });
-  test("must pick one of own words; turn starts once all picked", () => {
+  test("only the host picks, one of their own words, at the start of their turn", () => {
     const s = g.newState("ABCD", "p0");
     for (let i = 0; i < 3; i++) g.join(s, `p${i}`, `P${i}`);
     g.start(s, "p0", nouns, seq());
-    expect(g.pick(s, "p0", "nope")).toMatch(/your words/);
-    g.pick(s, "p0", s.players[0].words[1]);
     expect(s.phase).toBe("picking");
+    const h = g.host(s)!;
+    const other = s.players.find((p) => p !== h)!;
+    expect(g.pick(s, other.id, other.words[0])).toMatch(/Not your turn/);
+    expect(g.pick(s, h.id, "nope")).toMatch(/your words/);
+    expect(g.pick(s, h.id, h.words[1])).toBeNull();
+    expect(h.hidden).toBe(h.words[1]);
+    expect(s.phase).toBe("clues");
   });
 });
 
@@ -78,13 +87,33 @@ describe("clues", () => {
     expect(g.addClue(s, "b", 95)).toBe("guess");
     expect(s.phase).toBe("guessing");
   });
-  test("after 10 misses the AI reveals a word not used and not containing the hidden word", () => {
+  test("10 misses: everyone else +1, host nothing, and the turn ends", () => {
     const s = game();
-    g.host(s)!.hidden = "water";
-    for (let i = 0; i < 9; i++) expect(g.addClue(s, `c${"x".repeat(i)}`, 10)).toBe("more");
-    expect(g.addClue(s, "river", 10)).toBe("reveal");
-    expect(g.pickReveal(s, ["Water", "waters", "watermelon", "rivers", "ocean"])).toBe("ocean");
-    expect(g.addClue(s, "ocean", 80, true)).toBe("guess");
+    const h = g.host(s)!;
+    for (let i = 0; i < 9; i++) expect(g.addClue(s, `c${"x".repeat(i)}`, 94)).toBe("more");
+    expect(g.addClue(s, "river", 94)).toBe("failed");
+    expect(s.phase).toBe("roundEnd");
+    expect(g.round(s).failed).toBe(true);
+    expect(h.score).toBe(0);
+    for (const p of guessers(s)) expect(p.score).toBe(1);
+    expect(g.view(s, guessers(s)[0].id, all(s)).players.find((p) => p.id === h.id)!.hidden).toBe(h.hidden);
+    g.advance(s);
+    expect(s.turn).toBe(1);
+    expect(s.phase).toBe("picking");
+  });
+  test("failing in a later round keeps the host's earlier points but ends the turn", () => {
+    const s = game();
+    const h = g.host(s)!;
+    g.addClue(s, "close", 99);
+    for (const p of guessers(s)) g.guess(s, p.id, "nope");
+    g.resolveRound(s, {});
+    expect(h.score).toBe(1);
+    g.advance(s);
+    for (let i = 0; i < 10; i++) g.addClue(s, `m${"x".repeat(i)}`, 50);
+    expect(h.score).toBe(1);
+    for (const p of guessers(s)) expect(p.score).toBe(1);
+    g.advance(s);
+    expect(s.turn).toBe(1);
   });
   test("repeats are checked across rounds of the turn", () => {
     const s = game();
@@ -121,6 +150,7 @@ describe("guessing and scoring", () => {
     expect(g.host(s)!.score).toBe(0);
     g.advance(s);
     expect(s.turn).toBe(1);
+    expect(s.phase).toBe("picking");
     expect(s.rounds.length).toBe(1);
   });
   test("host earns 1+2+3 = 6 when never found, then the turn passes", () => {
@@ -138,6 +168,7 @@ describe("guessing and scoring", () => {
   test("game ends after everyone hosted; ties share the win", () => {
     const s = game();
     for (let t = 0; t < 3; t++) {
+      if (t) pickHost(s);
       g.addClue(s, "x", 99);
       const [a] = guessers(s);
       for (const p of guessers(s)) g.guess(s, p.id, "w");
@@ -164,13 +195,19 @@ describe("words", () => {
 });
 
 describe("privacy and skipping", () => {
-  test("others' words are hidden until that host's turn is over", () => {
-    const s = game();
+  test("you only see your dealt words while you're the host", () => {
+    const s = g.newState("ABCD", "p0");
+    for (let i = 0; i < 3; i++) g.join(s, `p${i}`, `P${i}`);
+    g.start(s, "p0", nouns, seq());
+    const h = g.host(s)!;
     const [a] = guessers(s);
-    const v = g.view(s, a.id, all(s));
-    expect(v.players.find((p) => p.id === s.order[0])!.hidden).toBeNull();
-    expect(v.players.find((p) => p.id === s.order[0])!.words).toEqual([]);
-    expect(v.players.find((p) => p.id === a.id)!.hidden).toBe(a.hidden);
+    const mine = (who: string) => g.view(s, who, all(s)).players.find((p) => p.id === who)!;
+    expect(mine(h.id).words).toEqual(h.words);
+    expect(mine(a.id).words).toEqual([]);
+    expect(g.view(s, a.id, all(s)).players.find((p) => p.id === h.id)!.words).toEqual([]);
+    g.pick(s, h.id, h.words[0]);
+    expect(g.view(s, a.id, all(s)).players.find((p) => p.id === h.id)!.hidden).toBeNull();
+    expect(mine(h.id).hidden).toBe(h.words[0]);
   });
   test("creator skips a disconnected host's turn", () => {
     const s = game();
@@ -178,5 +215,72 @@ describe("privacy and skipping", () => {
     expect(g.skip(s, "p0", all(s))).toMatch(/still connected/);
     expect(g.skip(s, "p0", gone)).toBeNull();
     expect(s.turn).toBe(1);
+    expect(s.phase).toBe("picking");
+  });
+});
+
+describe("laps", () => {
+  const many = Array.from({ length: 30 }, (_, i) => `noun${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`);
+  const playTurn = (s: g.State) => {
+    expect(g.pick(s, s.order[s.turn], g.host(s)!.words[0])).toBeNull();
+    g.addClue(s, "x", 99);
+    for (const p of guessers(s)) g.guess(s, p.id, "w");
+    g.resolveRound(s, { [guessers(s)[0].id]: true });
+    g.advance(s);
+  };
+  const lobby = () => {
+    const s = g.newState("ABCD", "p0");
+    for (let i = 0; i < 3; i++) g.join(s, `p${i}`, `P${i}`);
+    return s;
+  };
+
+  test("only the creator sets laps, in the lobby, 1 to 10", () => {
+    const s = lobby();
+    expect(g.setLaps(s, "p1", 2)).toMatch(/creator/);
+    expect(g.setLaps(s, "p0", 0)).toMatch(/1 to 10/);
+    expect(g.setLaps(s, "p0", 11)).toMatch(/1 to 10/);
+    expect(g.setLaps(s, "p0", 2)).toBeNull();
+    expect(s.laps).toBe(2);
+    g.start(s, "p0", many, seq());
+    expect(g.setLaps(s, "p0", 3)).toMatch(/started/);
+  });
+
+  test("needs enough nouns for every lap", () => {
+    const s = lobby();
+    g.setLaps(s, "p0", 2);
+    expect(g.start(s, "p0", nouns, seq())).toMatch(/Not enough nouns/); // 12 < 3 players × 3 × 2
+  });
+
+  test("loops back to the first host with fresh words, then ends after the last lap", () => {
+    const s = lobby();
+    g.setLaps(s, "p0", 2);
+    expect(g.start(s, "p0", many, seq())).toBeNull();
+    const firstOrder = [...s.order];
+    const lap1 = s.players.flatMap((p) => p.words);
+    for (let t = 0; t < 3; t++) playTurn(s);
+    expect(s.lap).toBe(2);
+    expect(s.turn).toBe(0);
+    expect(s.phase).toBe("picking");
+    expect(s.order).toEqual(firstOrder);
+    expect(s.players.every((p) => p.hidden === null)).toBe(true);
+    const lap2 = s.players.flatMap((p) => p.words);
+    expect(lap2.length).toBe(9);
+    expect(lap2.filter((w) => lap1.includes(w))).toEqual([]);
+    const scores = s.players.map((p) => p.score);
+    expect(scores.reduce((a, b) => a + b)).toBe(3); // carried over from lap 1
+    for (let t = 0; t < 3; t++) playTurn(s);
+    expect(s.phase).toBe("over");
+    expect(s.players.reduce((a, p) => a + p.score, 0)).toBe(6);
+  });
+
+  test("skipping the last host of a lap starts the next lap", () => {
+    const s = lobby();
+    g.setLaps(s, "p0", 2);
+    g.start(s, "p0", many, seq());
+    playTurn(s);
+    playTurn(s);
+    expect(g.skip(s, "p0", new Set())).toBeNull();
+    expect(s.lap).toBe(2);
+    expect(s.phase).toBe("picking");
   });
 });

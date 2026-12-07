@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import type { View } from "../worker/game";
 
 const MAX_CLUES = 10;
+const MAX_LAPS = 10;
 const STOP = 95;
 
 const token = () => {
@@ -110,7 +111,7 @@ function Landing() {
             <p className="muted" style={{ fontSize: 14 }}>Each clue card shows its similarity score. One at 95% or higher ends the clues.</p>
           </div>
           <ol className="clues">
-            {demo.map(([w, s], i) => <ClueCard key={w} clue={{ word: w, score: s, revealed: false }} tilt={[-2, 1.5, -1, 2, -1.5][i]} />)}
+            {demo.map(([w, s], i) => <ClueCard key={w} clue={{ word: w, score: s }} tilt={[-2, 1.5, -1, 2, -1.5][i]} />)}
           </ol>
           <div className="banner"><Check /> LIQUID hit 96%. Clues stop. Write your guess.</div>
         </div>
@@ -130,7 +131,7 @@ function Landing() {
             <Step n={1} title="Pick your word">You’re dealt 3 nouns. Choose one to hide. Nobody else sees it.</Step>
             <Step n={2} title="Give clues">
               Up to 10 nouns, one at a time, that don’t contain your word. Everyone sees each clue’s score. Clues stop at
-              the first one scoring 95% or more. If none does, the AI reveals its own closest word.
+              the first one scoring 95% or more. If none does in 10, the host scores nothing, everyone else gets a point and the turn passes.
             </Step>
             <Step n={3} title="Everyone guesses">
               Players write a guess, then reveal together. Anyone right scores and the turn passes. If nobody gets it,
@@ -166,6 +167,7 @@ function Landing() {
             <thead><tr><th scope="col">Event</th><th scope="col">Points</th></tr></thead>
             <tbody>
               <tr><td>Your guess is correct</td><td>+1</td></tr>
+              <tr><td>Host’s 10 clues all miss 95%: everyone else</td><td>+1</td></tr>
               <tr><td>Host, nobody guessed after round 1</td><td>+1</td></tr>
               <tr><td>Host, nobody guessed after round 2</td><td>+2</td></tr>
               <tr><td style={{ border: 0 }}>Host, nobody guessed after round 3</td><td style={{ border: 0 }}>+3</td></tr>
@@ -208,11 +210,10 @@ const Check = () => (
   </svg>
 );
 
-function ClueCard({ clue, tilt = 0 }: { clue: { word: string; score: number; revealed: boolean }; tilt?: number }) {
+function ClueCard({ clue, tilt = 0 }: { clue: { word: string; score: number }; tilt?: number }) {
   const hit = clue.score >= STOP;
   return (
     <li className={`clue${hit ? " hit" : ""}`} style={{ transform: `rotate(${tilt}deg)` }}>
-      {clue.revealed && <span className="tag">AI reveal</span>}
       <span className="w">{clue.word}</span>
       <div className="bar"><div style={{ width: `${clue.score}%` }} /></div>
       <span className="pct">{clue.score}%</span>
@@ -325,7 +326,6 @@ const nameOf = (v: View, id: string | null) => v.players.find((p) => p.id === id
 function Sidebar({ v, send }: { v: View; send: Send }) {
   const isCreator = v.me === v.creatorId;
   const hostGone = v.hostId && !v.players.find((p) => p.id === v.hostId)?.connected;
-  const pickersGone = v.phase === "picking" && v.players.some((p) => !p.picked && !p.connected);
   const ranked = v.phase === "lobby" ? v.players : [...v.players].sort((a, b) => b.score - a.score);
   return (
     <aside className="panel" aria-label="Players">
@@ -340,7 +340,6 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
             </span>
             {p.id === v.hostId && <span className="pill acc">Host</span>}
             {v.phase === "lobby" && p.id === v.creatorId && <span className="pill">Creator</span>}
-            {v.phase === "picking" && <span className="pill">{p.picked ? "Ready" : "Picking"}</span>}
             {v.phase === "guessing" && p.id !== v.hostId && <span className="pill">{p.guessed ? "Guessed" : "Thinking"}</span>}
             {v.phase !== "lobby" && <span className="sc">{p.score}</span>}
           </li>
@@ -348,12 +347,12 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
       </ul>
       {v.order.length > 0 && v.phase !== "over" && (
         <p className="muted" style={{ fontSize: 13 }}>
-          Host order: {v.order.map((id, i) => (i === v.turn && v.phase !== "picking" ? `▸ ${nameOf(v, id)}` : nameOf(v, id))).join(" · ")}
+          {v.laps > 1 && `Lap ${v.lap} of ${v.laps} · `}Host order: {v.order.map((id, i) => (i === v.turn ? `▸ ${nameOf(v, id)}` : nameOf(v, id))).join(" · ")}
         </p>
       )}
-      {isCreator && (hostGone || pickersGone) && (
+      {isCreator && hostGone && (
         <button className="btn small ghost" onClick={() => send({ t: "skip" })}>
-          {pickersGone ? "Pick for absent players" : "Skip absent host’s turn"}
+          Skip absent host’s turn
         </button>
       )}
     </aside>
@@ -371,6 +370,21 @@ function Lobby({ v, send }: { v: View; send: Send }) {
         Share the code or this link: <a href={link}>{link}</a>
       </p>
       <p className="muted">3 to 10 players. {v.players.length < 3 ? `Need ${3 - v.players.length} more.` : "Ready when you are."}</p>
+      <div className="stack" style={{ gap: 8 }}>
+        <span id="laps-label" style={{ fontSize: 14, fontWeight: 600 }}>Laps around the table</span>
+        <div className="row" role="group" aria-labelledby="laps-label">
+          {isCreator && (
+            <button className="btn small ghost" aria-label="Fewer laps" disabled={v.laps <= 1} onClick={() => send({ t: "laps", n: v.laps - 1 })}>−</button>
+          )}
+          <span className="sc" style={{ fontFamily: "var(--display)", fontSize: 28, minWidth: 40, textAlign: "center" }} aria-live="polite">{v.laps}</span>
+          {isCreator && (
+            <button className="btn small ghost" aria-label="More laps" disabled={v.laps >= MAX_LAPS} onClick={() => send({ t: "laps", n: v.laps + 1 })}>+</button>
+          )}
+        </div>
+        <p className="muted" style={{ fontSize: 14 }}>
+          Each lap, everyone hosts once with a fresh set of words. Scores carry over between laps.
+        </p>
+      </div>
       <div className="row">
         {isCreator ? (
           <button className="btn" disabled={v.players.length < 3} onClick={() => send({ t: "start" })}>Start game</button>
@@ -384,18 +398,25 @@ function Lobby({ v, send }: { v: View; send: Send }) {
 }
 
 function Picking({ v, me, send }: { v: View; me: View["players"][number]; send: Send }) {
-  const waiting = v.players.filter((p) => !p.picked).map((p) => p.name);
+  const turn = `${v.laps > 1 ? `Lap ${v.lap} of ${v.laps} · ` : ""}Turn ${v.turn + 1} of ${v.order.length}`;
+  if (v.me !== v.hostId)
+    return (
+      <section className="stack" style={{ gap: 24 }}>
+        <p className="eyebrow">{turn}</p>
+        <h2 style={{ fontSize: "clamp(32px, 4.5vw, 48px)" }}>{nameOf(v, v.hostId)} is hosting</h2>
+        <p className="lead dots">They’re picking a hidden word</p>
+      </section>
+    );
   return (
     <section className="stack" style={{ gap: 24 }}>
-      <p className="eyebrow">Pick your hidden word</p>
+      <p className="eyebrow">{turn} · You host</p>
       <h2 style={{ fontSize: "clamp(32px, 4.5vw, 48px)" }}>Choose one to hide</h2>
-      <p className="lead">Nobody else sees it. You’ll give clues for it when it’s your turn to host.</p>
+      <p className="lead">Nobody else sees it. You’ll give clues for it next.</p>
       <div className="pick">
         {me.words.map((w) => (
-          <button key={w} aria-pressed={me.hidden === w} onClick={() => send({ t: "pick", word: w })}>{w}</button>
+          <button key={w} onClick={() => send({ t: "pick", word: w })}>{w}</button>
         ))}
       </div>
-      <p className="muted">{waiting.length ? `Waiting on ${waiting.join(", ")}.` : "Everyone’s ready."}</p>
     </section>
   );
 }
@@ -407,17 +428,16 @@ function Table({ v, send }: { v: View; send: Send }) {
   const round = v.rounds[v.rounds.length - 1];
   const past = v.rounds.slice(0, -1);
   const last = round.clues[round.clues.length - 1];
-  const stopped = round.clues.some((c) => c.score >= STOP || c.revealed);
-  const needReveal = v.phase === "clues" && round.clues.length >= MAX_CLUES && !stopped;
   const found = round.guesses.some((g) => g.correct);
-  const turnOver = v.phase === "roundEnd" && (found || v.rounds.length >= 3);
-  const isLastTurn = v.turn >= v.order.length - 1;
+  const turnOver = v.phase === "roundEnd" && (found || round.failed || v.rounds.length >= 3);
+  const isLastTurn = v.turn >= v.order.length - 1 && v.lap >= v.laps;
+  const nextHost = v.order[(v.turn + 1) % v.order.length];
   return (
     <section className="stack" style={{ gap: 20 }}>
       <div className="panel">
         <div className="panel-head">
-          <span>Round {v.rounds.length} · {isHost ? "You host" : `${host.name} hosts`}</span>
-          <span>{round.clues.filter((c) => !c.revealed).length} of {MAX_CLUES} clues</span>
+          <span>{v.laps > 1 && `Lap ${v.lap}/${v.laps} · `}Round {v.rounds.length} · {isHost ? "You host" : `${host.name} hosts`}</span>
+          <span>{round.clues.length} of {MAX_CLUES} clues</span>
         </div>
         <div className="row" style={{ gap: 12 }}>
           <div className="secret">
@@ -426,7 +446,7 @@ function Table({ v, send }: { v: View; send: Send }) {
           </div>
           <p className="muted" style={{ fontSize: 14 }}>
             {isHost
-              ? "Give noun clues that don’t contain your word. Clues stop at the first one scoring 95%+. If none does in 10, the AI reveals its own closest word."
+              ? "Give noun clues that don’t contain your word. Clues stop at the first one scoring 95%+. If none does in 10, you score nothing and everyone else gets a point."
               : "Watch the clues. When they stop, write your guess."}
           </p>
         </div>
@@ -435,19 +455,10 @@ function Table({ v, send }: { v: View; send: Send }) {
           {v.phase === "clues" && v.busy && <li className="clue empty"><span className="muted dots">Scoring</span></li>}
         </ol>
 
-        {v.phase === "clues" && isHost && !needReveal && <ClueInput disabled={v.busy} send={send} />}
+        {v.phase === "clues" && isHost && <ClueInput disabled={v.busy} send={send} />}
         {v.phase === "clues" && !isHost && <div className="banner info">{v.busy ? <span className="dots">Scoring a clue</span> : `Waiting for ${host.name}’s next clue…`}</div>}
-        {needReveal && (
-          <div className="banner info">
-            {v.busy ? <span className="dots">No clue hit 95%. The AI is revealing its closest word</span> : <>
-              <span style={{ flex: 1 }}>No clue hit 95%. The AI reveals its closest word.</span>
-              {isHost && <button className="btn small" onClick={() => send({ t: "reveal" })}>Reveal</button>}
-            </>}
-          </div>
-        )}
-
         {v.phase === "guessing" && last && (
-          <div className="banner"><Check /> {last.revealed ? `The AI revealed ${last.word.toUpperCase()} at ${last.score}%.` : `${last.word.toUpperCase()} hit ${last.score}%.`} Clues stop.</div>
+          <div className="banner"><Check /> {last.word.toUpperCase()} hit {last.score}%. Clues stop.</div>
         )}
         {v.phase === "guessing" && !isHost && <GuessInput key={v.rounds.length} done={me.guessed} busy={v.busy} send={send} />}
         {v.phase === "guessing" && (isHost || me.guessed) && (
@@ -457,15 +468,17 @@ function Table({ v, send }: { v: View; send: Send }) {
         {v.phase === "roundEnd" && (
           <div className="stack" style={{ gap: 12 }}>
             <div className={`banner${found ? "" : " info"}`}>
-              {found
-                ? `Found! ${round.guesses.filter((g) => g.correct).map((g) => nameOf(v, g.playerId)).join(", ")} +1 each.`
-                : `Nobody found it. ${host.name} scores +${v.rounds.length}.`}
+              {round.failed
+                ? `No clue hit 95% in ${MAX_CLUES}. ${isHost ? "You score" : `${host.name} scores`} nothing this round, and everyone else gets +1.`
+                : found
+                  ? `Found! ${round.guesses.filter((g) => g.correct).map((g) => nameOf(v, g.playerId)).join(", ")} +1 each.`
+                  : `Nobody found it. ${host.name} scores +${v.rounds.length}.`}
               {turnOver && host.hidden && ` The word was ${host.hidden.toUpperCase()}.`}
             </div>
             <Guesses v={v} round={round} />
             <div>
               <button className="btn" onClick={() => send({ t: "next" })}>
-                {!turnOver ? `Start round ${v.rounds.length + 1}` : isLastTurn ? "See final scores" : `Next host: ${nameOf(v, v.order[v.turn + 1])}`}
+                {!turnOver ? `Start round ${v.rounds.length + 1}` : isLastTurn ? "See final scores" : v.turn >= v.order.length - 1 ? `Lap ${v.lap + 1}: ${nameOf(v, nextHost)} hosts` : `Next host: ${nameOf(v, nextHost)}`}
               </button>
             </div>
           </div>
@@ -548,10 +561,10 @@ function Over({ v }: { v: View }) {
       <div className="sheet" style={{ transform: "none" }}>
         <table>
           <caption>Final scores</caption>
-          <thead><tr><th scope="col">Player · hidden word</th><th scope="col">Points</th></tr></thead>
+          <thead><tr><th scope="col">Player · last hidden word</th><th scope="col">Points</th></tr></thead>
           <tbody>
             {ranked.map((p) => (
-              <tr key={p.id}><td>{p.name} · {p.hidden}</td><td>{p.score}</td></tr>
+              <tr key={p.id}><td>{p.name} · {p.hidden ?? "skipped"}</td><td>{p.score}</td></tr>
             ))}
           </tbody>
         </table>

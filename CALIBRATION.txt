@@ -1,0 +1,14 @@
+# Clue scores to calibrate Jev against. One pair per line:
+#   hidden word, clue, minimum score        e.g.  water, liquid, 95
+#   hidden word, clue, max maximum score    e.g.  water, ocean, max 94
+# Run `bun run calibrate` after editing. It refits the score curve so every
+# pair stays within its limit, and rewrites worker/calibration.ts.
+water, liquid, 95
+square, rectangle, 95
+moon, planet, 70
+moon, crater, 95
+moon, orbit, 95
+field, electron, 95
+field, football, 95
+field, farm, 95
+oxygen, water, 95
