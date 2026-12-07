@@ -1,4 +1,4 @@
-# Hidden Word Rules
+# Ninety-Five Rules
 
 ## Overview
 
