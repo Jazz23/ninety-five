@@ -1,54 +1,38 @@
-# Hit 95 Rules
+[HIT 95](https://ninety-five.justinfrauenhofer.workers.dev/)
 
-## Overview
+# **CAN YOU HIT 95?**
 
-An individual game for X players. On your turn you are the **host**: you give clue words so that the other players can find your **hidden word**. An AI scores how similar each clue is to the hidden word. You get points when the others fail to find your word, and they get points when they find it.
+The Dealer picks a word, then they give clues. Each clue is given an association score. If a clue hits 95% or more, the Dealer stops giving clues. The Dealer wins by tricking the players, and the players win by guessing the word\! 
 
-## Setup
+Enter a room code or start a new game\!
 
-1. Each player is given **3 nouns**.  
-2. Each player secretly chooses one of their 3 words as their hidden word for Round 1.  
-3. Players are put in a random order of play.  
-4. Every player takes one turn as the host.
+If a clue hits 95% or more, the Dealer stops giving clues\! 
 
-## The similarity score
+Example Dealer
 
-An AI language model scores each clue against the hidden word as a percentage. It combines three things:
+LIQUID hit 96%, write your guess\!
 
-- **Semantic distance**: how much the two words' dictionary definitions and concepts overlap.  
-- **Contextual co-occurrence**: how often the two words appear together in text.  
-- **Relational structure**: how the two words are connected to each other.
+## **THE DEALER\!**
 
-## A turn
+The devious Dealer is given 3 words, picks one as their hidden word, then has to trick the players. If nobody guesses the Dealer’s word, then the Dealer gets a point and keeps giving hints. But don’t worry, everyone gets to play as the Dealer once\!
 
-A turn has up to **3 rounds**. Each round has the same two steps.
+The Dealer is given 3 words, then hides their favorite word\! 
 
-### 1. Clues
+As the Dealer, you’ll give clues to your word, and every clue has a score.  Clues stop once one hits 95% or more OR the Dealer runs out of clues \- they only have 10\!  If the Dealer runs out of clues, they lose and the players each get a point\!
 
-- The host says clue words one at a time. A clue must be a noun that does not contain the hidden word.  
-- Every player sees each clue and its similarity score as the host chooses them.  
-- The host may give up to **10 clues**.  
-- The round’s clues stop as soon as a clue scores **95% or higher**.  
-- If none of the 10 clues reaches 95%, the host has failed: every other player scores a point, the host scores nothing for that round, and the host’s turn ends.
+### **Guessing time\!**
 
-### 2. Guessing
+If the Dealer doesn’t run out of clues, players have to guess the Dealer’s word. Anyone who guesses right gets a point, but if nobody guesses right, the Dealer gets a point, AND gets to go again, giving even more clues\!
 
-- The other players have to write down a guess for the hidden word. Then everyone reveals at the same time.  
-- Everyone who guesses correctly scores a point. The host's turn ends and the next player becomes the host.  
-- If no one guesses correctly, the host scores and play moves to the next round, which starts again with a fresh set of up to 10 clues.
+**Remove any mention of AI**
 
-## Scoring
+| If your guess is correct you get... | \+1 POINT\! |
+| :---- | ----: |
+| If the Dealer runs out of clues, every player gets... | \+1 POINT\! |
+| If the Dealer tricks everyone on round 1, they get... | \+1 POINT\! |
+| If the Dealer tricks everyone on round 2, they get... | \+2 POINTS\! |
+| If the Dealer tricks everyone on round 3, they get... | \+3 POINTS\! |
 
-| Event | Points |
-| :---- | :---- |
-| Your guess is correct | +1 |
-| The host gives 10 clues and none reaches 95% (every other player) | +1 |
-| As host, no one guessed after round 1 | +1 |
-| As host, no one guessed after round 2 | +2 |
-| As host, no one guessed after round 3 | +3 |
+## **PLAY WITH FRIENDS\!**
 
-Host points add up across stages. If your word is never found, you get 1 + 2 + 3 \= **6 points**.
-
-## End of game
-
-After everyone has been the host, the winner is whoever has the highest score.  
+Start a game, share the code, and play on your phone or your computer\!

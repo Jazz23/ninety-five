@@ -142,7 +142,7 @@ describe("guessing and scoring", () => {
     const s = game();
     g.addClue(s, "x", 99);
     const [a, b] = guessers(s);
-    expect(g.guess(s, s.order[0], "w")).toMatch(/host/);
+    expect(g.guess(s, s.order[0], "w")).toMatch(/dealer/);
     g.guess(s, a.id, "w");
     expect(g.readyToJudge(s, all(s))).toBe(false);
     expect(g.readyToJudge(s, new Set([s.order[0], a.id]))).toBe(true);

@@ -200,7 +200,7 @@ export function addClue(s: State, clue: string, score: number): "guess" | "faile
 
 export function guess(s: State, id: string, text: string): string | null {
   if (s.phase !== "guessing" || s.busy) return "Not guessing now.";
-  if (id === s.order[s.turn] || !player(s, id)) return "The host doesn't guess.";
+  if (id === s.order[s.turn] || !player(s, id)) return "The dealer doesn't guess.";
   const g = norm(text);
   if (!g || g.length > 40) return "Enter a guess.";
   s.pending[id] = g;
@@ -255,8 +255,8 @@ function nextTurn(s: State) {
 /** Creator skips the turn of a disconnected host (no points). */
 export function skip(s: State, by: string, connected: Set<string>): string | null {
   if (by !== s.creatorId) return "Only the room creator can skip.";
-  if (s.phase === "picking" || s.phase === "clues" || s.phase === "guessing") {
-    if (connected.has(s.order[s.turn])) return "The host is still connected.";
+  if (s.phase === "picking" || s.phase === "clues" || s.phase === "guessing" || s.phase === "roundEnd") {
+    if (connected.has(s.order[s.turn])) return "The dealer is still connected.";
     s.busy = false;
     nextTurn(s);
     return null;

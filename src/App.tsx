@@ -30,13 +30,14 @@ export default function App() {
   const code = usePath().match(/^\/r\/([A-Za-z0-9]{4})$/)?.[1]?.toUpperCase();
   return (
     <>
-      <Header />
+      <Header inGame={!!code} />
       {code ? <RoomGate code={code} /> : <Landing />}
     </>
   );
 }
 
-function Header() {
+function Header({ inGame }: { inGame: boolean }) {
+  const help = useRef<HTMLDialogElement>(null);
   return (
     <header className="wrap top">
       <a className="brand" href="/" onClick={(e) => (e.preventDefault(), go("/"))}>
@@ -44,9 +45,22 @@ function Header() {
         <span className="name">95</span>
       </a>
       <nav className="nav" aria-label="Main">
-        <a href="/#how">How to play</a>
-        <a href="/#scoring">Scoring</a>
+        {inGame ? (
+          <button type="button" className="linkish" onClick={() => help.current?.showModal()}>How to play</button>
+        ) : (
+          <a href="/#how">How to play</a>
+        )}
       </nav>
+      {inGame && (
+        <dialog ref={help} className="help" aria-labelledby="help-title" onClick={(e) => e.target === e.currentTarget && help.current?.close()}>
+          <button type="button" className="help-x" aria-label="Close" onClick={() => help.current?.close()}>×</button>
+          <div className="stack" style={{ gap: 20 }}>
+            <h2 id="help-title" style={{ color: "var(--accent)" }}>How to play</h2>
+            <HowSteps />
+            <ScoreSheet />
+          </div>
+        </dialog>
+      )}
     </header>
   );
 }
@@ -85,17 +99,17 @@ function Landing() {
             hit 95?
           </h1>
           <p className="lead">
-            The host picks a word, then they give clues. Each clue is given a % score. If a clue hits 95% or more, the
-            host stops giving clues. The host wins by tricking the players, and the players win by guessing the word!
+            The Dealer picks a word and gives clues. The Dealer stops giving clues once they hit a score of 95%. Trick the
+            players as the Dealer or guess the word!
           </p>
-          <form className="join" onSubmit={join}>
+          <form className="panel join" onSubmit={join}>
             <label htmlFor="code">Have a room code?</label>
             <div className="row">
               <input id="code" className="field code" placeholder="KQ7P" autoComplete="off" maxLength={4} value={code} onChange={(e) => setCode(e.target.value)} />
-              <button className="btn ghost">Join</button>
+              <button className="btn">Join</button>
             </div>
             <label htmlFor="new">Don’t have a room code?</label>
-            <button id="new" type="button" className="btn" style={{ height: 64, fontSize: 26 }} onClick={create} disabled={busy}>
+            <button id="new" type="button" className="btn" onClick={create} disabled={busy}>
               {busy ? "Starting…" : "Start a new game"}
             </button>
             {err && <p role="alert" style={{ color: "var(--bad)" }}>{err}</p>}
@@ -103,13 +117,12 @@ function Landing() {
         </div>
         <div className="panel" aria-label="Example round">
           <div className="panel-head">
-            <span>Example</span>
+            <span>Example Dealer</span>
             <span>5 of 10 clues</span>
           </div>
           <div className="row" style={{ gap: 12 }}>
             <div className="secret"><b>Water</b><span>Hidden word</span></div>
           </div>
-          <p className="panel-note">If a clue hits 95%, the host stops giving clues!</p>
           <ol className="clues">
             {demo.map(([w, s]) => <ClueCard key={w} clue={{ word: w, score: s }} />)}
           </ol>
@@ -120,76 +133,51 @@ function Landing() {
       <section id="how" className="how">
         <div className="wrap section">
           <div className="stack" style={{ gap: 12 }}>
-            <p className="eyebrow">How to play</p>
-            <h2>Everyone hosts once</h2>
-            <p className="lead" style={{ maxWidth: "40em", fontSize: 17 }}>
-              Each player is dealt 3 nouns and secretly picks one as their hidden word. Players take turns as host in a
-              random order. A turn lasts up to 3 rounds.
-            </p>
+            <h2 style={{ color: "var(--accent)" }}>How to play</h2>
           </div>
-          <div className="steps">
-            <Step n={1} title="Pick your word">You’re dealt 3 nouns. Choose one to hide. Nobody else sees it.</Step>
-            <Step n={2} title="Give clues">
-              Up to 10 nouns, one at a time, that don’t contain your word. Everyone sees each clue’s score. Clues stop at
-              the first one scoring 95% or more. If none does in 10, the host scores nothing, everyone else gets a point and the turn passes.
-            </Step>
-            <Step n={3} title="Everyone guesses">
-              Players write a guess, then reveal together. Anyone right scores and the turn passes. If nobody gets it,
-              the host scores and a new round begins with fresh clues.
-            </Step>
-          </div>
-          <div className="row" style={{ gap: 20, alignItems: "stretch" }}>
-            <div className="stack" style={{ flex: "1 1 280px", gap: 8 }}>
-              <h3 style={{ fontSize: 20 }}>How the AI scores a clue</h3>
-              <p className="muted">Each clue gets a similarity percentage from three signals:</p>
-            </div>
-            <ul className="signals" style={{ flex: "2 1 480px" }}>
-              <li><strong>Meaning</strong><span className="muted">How much the words’ definitions and concepts overlap.</span></li>
-              <li><strong>Co-occurrence</strong><span className="muted">How often the two words appear together in text.</span></li>
-              <li><strong>Relationship</strong><span className="muted">How the two words are connected to each other.</span></li>
-            </ul>
-          </div>
+          <HowSteps />
         </div>
       </section>
 
       <section id="scoring" className="wrap scoring">
-        <div className="stack" style={{ gap: 12 }}>
-          <p className="eyebrow">Scoring</p>
-          <h2 style={{ fontSize: "clamp(32px, 4.5vw, 48px)" }}>Stay hidden, stack points</h2>
-          <p className="lead" style={{ fontSize: 17 }}>
-            Host points add up each round your word survives. Never found? That’s 1 + 2 + 3 = <strong style={{ color: "var(--ink)" }}>6 points</strong>.
-            After everyone has hosted, the highest score wins.
-          </p>
-        </div>
-        <div className="sheet">
-          <table>
-            <caption>Score sheet</caption>
-            <thead><tr><th scope="col">Event</th><th scope="col">Points</th></tr></thead>
-            <tbody>
-              <tr><td>Your guess is correct</td><td>+1</td></tr>
-              <tr><td>Host’s 10 clues all miss 95%: everyone else</td><td>+1</td></tr>
-              <tr><td>Host, nobody guessed after round 1</td><td>+1</td></tr>
-              <tr><td>Host, nobody guessed after round 2</td><td>+2</td></tr>
-              <tr><td style={{ border: 0 }}>Host, nobody guessed after round 3</td><td style={{ border: 0 }}>+3</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <ScoreSheet />
       </section>
 
-      <section className="wrap">
-        <div className="cta">
-          <div className="stack" style={{ gap: 8, flex: "1 1 320px" }}>
-            <h2>Gather your table</h2>
-            <p style={{ fontSize: 17, fontWeight: 500 }}>Start a room, share the code, and play from any phone or laptop.</p>
-          </div>
-          <button className="btn" onClick={create} disabled={busy}>Start a new game</button>
-        </div>
-      </section>
-
-      <footer>
-        <div className="wrap"><span>Hit 95</span><a href="#how">Rules</a></div>
-      </footer>
     </main>
+  );
+}
+
+function HowSteps() {
+  return (
+    <div className="steps">
+      <Step n={1} title="Pick a word">The devious Dealer is given 3 words, then picks their favorite!</Step>
+      <Step n={2} title="Give clues">
+        As the Dealer, you’ll give clues to your word, and every clue has a score. Clues stop once one hits 95% or more
+        OR the Dealer runs out of clues - they only have 10! If the Dealer runs out of clues, they lose and the players
+        each get a point!
+      </Step>
+      <Step n={3} title="Guessing time!">
+        If the Dealer doesn’t run out of clues, players have to guess the Dealer’s word. Anyone who guesses right gets a
+        point, but if nobody guesses right, the Dealer gets a point, AND gets to go again, giving even more clues!
+      </Step>
+    </div>
+  );
+}
+
+function ScoreSheet() {
+  return (
+    <div className="sheet">
+      <table>
+        <caption>Score sheet</caption>
+        <tbody>
+          <tr><td>If your guess is correct you get…</td><td>+1 point!</td></tr>
+          <tr><td>If the Dealer runs out of clues, every player gets…</td><td>+1 point!</td></tr>
+          <tr><td>If the Dealer tricks everyone on round 1, they get…</td><td>+1 point!</td></tr>
+          <tr><td>If the Dealer tricks everyone on round 2, they get…</td><td>+2 points!</td></tr>
+          <tr><td style={{ border: 0 }}>If the Dealer tricks everyone on round 3, they get…</td><td style={{ border: 0 }}>+3 points!</td></tr>
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -203,17 +191,10 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   );
 }
 
-const Check = () => (
-  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M8 12l3 3 5-6" />
-  </svg>
-);
-
-function ClueCard({ clue, tilt = 0 }: { clue: { word: string; score: number }; tilt?: number }) {
+function ClueCard({ clue }: { clue: { word: string; score: number } }) {
   const hit = clue.score >= STOP;
   return (
-    <li className={`clue${hit ? " hit" : ""}`} style={{ transform: `rotate(${tilt}deg)` }}>
+    <li className={`clue${hit ? " hit" : ""}`}>
       <span className="w">{clue.word}</span>
       <div className="bar"><div style={{ width: `${clue.score}%` }} /></div>
       <span className="pct">{clue.score}%</span>
@@ -301,7 +282,7 @@ function Room({ code, name, onRename }: { code: string; name: string; onRename: 
         <div className="banner bad" role="alert">{fatal}</div>
         <div className="row">
           {/taken/.test(fatal) && <button className="btn" onClick={onRename}>Pick another name</button>}
-          <button className="btn ghost" onClick={() => go("/")}>Back home</button>
+          <button className="btn" onClick={() => go("/")}>Back home</button>
         </div>
       </main>
     );
@@ -309,6 +290,11 @@ function Room({ code, name, onRename }: { code: string; name: string; onRename: 
   const me = v.players.find((p) => p.id === v.me)!;
   return (
     <main className="wrap room">
+      {v.phase !== "lobby" && v.phase !== "over" && (
+        <div style={{ gridColumn: "1 / -1" }}>
+          <Progress v={v} round={v.phase === "picking" ? undefined : v.rounds.length} />
+        </div>
+      )}
       <div className="stack" style={{ gap: 24 }}>
         {v.phase === "lobby" && <Lobby v={v} send={send} />}
         {v.phase === "picking" && <Picking v={v} me={me} send={send} />}
@@ -344,10 +330,9 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
           <li key={p.id} className={p.connected ? "" : "off"}>
             <span className="nm">
               {p.name}
-              {p.id === v.me && " (you)"}
               {!p.connected && " · away"}
             </span>
-            {p.id === v.hostId && <span className="pill acc">Host</span>}
+            {p.id === v.hostId && <span className="pill acc">Dealer</span>}
             {v.phase === "lobby" && p.id === v.creatorId && <span className="pill">Creator</span>}
             {v.phase === "guessing" && p.id !== v.hostId && <span className="pill">{p.guessed ? "Guessed" : "Thinking"}</span>}
             {v.phase !== "lobby" && <span className="sc">{p.score}</span>}
@@ -369,18 +354,13 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
           <button className="btn small">Save</button>
         </form>
       ) : (
-        <button className="btn small ghost" onClick={() => (setDraft(myName ?? ""), setEditFrom(myName ?? null))}>
+        <button className="btn small" onClick={() => (setDraft(myName ?? ""), setEditFrom(myName ?? null))}>
           Rename
         </button>
       )}
-      {v.order.length > 0 && v.phase !== "over" && (
-        <p className="muted" style={{ fontSize: 13 }}>
-          {v.laps > 1 && `Lap ${v.lap} of ${v.laps} · `}Host order: {v.order.map((id, i) => (i === v.turn ? `▸ ${nameOf(v, id)}` : nameOf(v, id))).join(" · ")}
-        </p>
-      )}
       {isCreator && hostGone && (
-        <button className="btn small ghost" onClick={() => send({ t: "skip" })}>
-          Skip absent host’s turn
+        <button className="btn small" onClick={() => send({ t: "skip" })}>
+          Skip absent dealer’s turn
         </button>
       )}
     </aside>
@@ -402,15 +382,15 @@ function Lobby({ v, send }: { v: View; send: Send }) {
         <span id="laps-label" style={{ fontSize: 14, fontWeight: 600 }}>Laps around the table</span>
         <div className="row" role="group" aria-labelledby="laps-label">
           {isCreator && (
-            <button className="btn small ghost" aria-label="Fewer laps" disabled={v.laps <= 1} onClick={() => send({ t: "laps", n: v.laps - 1 })}>−</button>
+            <button className="btn small" aria-label="Fewer laps" disabled={v.laps <= 1} onClick={() => send({ t: "laps", n: v.laps - 1 })}>−</button>
           )}
           <span className="sc" style={{ fontFamily: "var(--display)", fontSize: 28, minWidth: 40, textAlign: "center" }} aria-live="polite">{v.laps}</span>
           {isCreator && (
-            <button className="btn small ghost" aria-label="More laps" disabled={v.laps >= MAX_LAPS} onClick={() => send({ t: "laps", n: v.laps + 1 })}>+</button>
+            <button className="btn small" aria-label="More laps" disabled={v.laps >= MAX_LAPS} onClick={() => send({ t: "laps", n: v.laps + 1 })}>+</button>
           )}
         </div>
         <p className="muted" style={{ fontSize: 14 }}>
-          Each lap, everyone hosts once with a fresh set of words. Scores carry over between laps.
+          Each lap, everyone deals once with a fresh set of words. Scores carry over between laps.
         </p>
       </div>
       <div className="row">
@@ -419,33 +399,48 @@ function Lobby({ v, send }: { v: View; send: Send }) {
         ) : (
           <p className="muted">Waiting for {nameOf(v, v.creatorId)} to start…</p>
         )}
-        <button className="btn ghost small" onClick={() => (send({ t: "leave" }), go("/"))}>Leave</button>
+        <button className="btn small" onClick={() => (send({ t: "leave" }), go("/"))}>Leave</button>
       </div>
     </section>
   );
 }
 
 function Picking({ v, me, send }: { v: View; me: View["players"][number]; send: Send }) {
-  const turn = `${v.laps > 1 ? `Lap ${v.lap} of ${v.laps} · ` : ""}Turn ${v.turn + 1} of ${v.order.length}`;
   if (v.me !== v.hostId)
     return (
       <section className="stack" style={{ gap: 24 }}>
-        <p className="eyebrow">{turn}</p>
-        <h2 style={{ fontSize: "clamp(32px, 4.5vw, 48px)" }}>{nameOf(v, v.hostId)} is hosting</h2>
-        <p className="lead dots">They’re picking a hidden word</p>
+        <h2 style={{ fontSize: "clamp(32px, 4.5vw, 48px)", color: "var(--accent)" }}>{nameOf(v, v.hostId)} is dealing</h2>
+        <p className="banner big note dots">They’re picking a hidden word</p>
       </section>
     );
   return (
     <section className="stack" style={{ gap: 24 }}>
-      <p className="eyebrow">{turn} · You host</p>
-      <h2 style={{ fontSize: "clamp(32px, 4.5vw, 48px)" }}>Choose one to hide</h2>
-      <p className="lead">Nobody else sees it. You’ll give clues for it next.</p>
+      <h2 style={{ fontSize: "clamp(32px, 4.5vw, 48px)", color: "var(--accent)" }}>Choose one</h2>
       <div className="pick">
         {me.words.map((w) => (
           <button key={w} onClick={() => send({ t: "pick", word: w })}>{w}</button>
         ))}
       </div>
     </section>
+  );
+}
+
+function Progress({ v, round }: { v: View; round?: number }) {
+  return (
+    <div className="progress">
+      {v.laps > 1 && <Tally label="Lap" at={v.lap} of={v.laps} />}
+      <Tally label="Turn" at={v.turn + 1} of={v.order.length} />
+      {round && <Tally label="Round" at={round} of={3} />}
+    </div>
+  );
+}
+
+function Tally({ label, at, of }: { label: string; at: number; of: number }) {
+  return (
+    <div className="tally" aria-label={`${label} ${at} of ${of}`}>
+      <b>{at}<small>/{of}</small></b>
+      <span>{label}</span>
+    </div>
   );
 }
 
@@ -464,7 +459,7 @@ function Table({ v, send }: { v: View; send: Send }) {
     <section className="stack" style={{ gap: 20 }}>
       <div className="panel">
         <div className="panel-head">
-          <span>{v.laps > 1 && `Lap ${v.lap}/${v.laps} · `}Round {v.rounds.length} · {isHost ? "You host" : `${host.name} hosts`}</span>
+          <span>{isHost ? "You deal" : `${host.name} deals`}</span>
           <span>{round.clues.length} of {MAX_CLUES} clues</span>
         </div>
         <div className="row" style={{ gap: 12 }}>
@@ -472,30 +467,32 @@ function Table({ v, send }: { v: View; send: Send }) {
             <b>{host.hidden ?? "?"}</b>
             <span>Hidden word</span>
           </div>
-          <p className="muted" style={{ fontSize: 14 }}>
-            {isHost
-              ? "Give noun clues that don’t contain your word. Clues stop at the first one scoring 95%+. If none does in 10, you score nothing and everyone else gets a point."
-              : "Watch the clues. When they stop, write your guess."}
-          </p>
         </div>
         <ol className="clues" aria-label="Clues this round">
-          {round.clues.map((c, i) => <ClueCard key={c.word} clue={c} tilt={[-2, 1.5, -1, 2, -1.5][i % 5]} />)}
+          {round.clues.map((c) => <ClueCard key={c.word} clue={c} />)}
           {v.phase === "clues" && v.busy && <li className="clue empty"><span className="muted dots">Scoring</span></li>}
         </ol>
 
         {v.phase === "clues" && isHost && <ClueInput disabled={v.busy} send={send} />}
-        {v.phase === "clues" && !isHost && <div className="banner info">{v.busy ? <span className="dots">Scoring a clue</span> : `Waiting for ${host.name}’s next clue…`}</div>}
+        {v.phase === "clues" && !isHost && <div className="banner big note">{v.busy ? <span className="dots">Scoring a clue</span> : `Waiting for ${host.name}’s next clue…`}</div>}
         {v.phase === "guessing" && last && (
-          <div className="banner"><Check /> {last.word.toUpperCase()} hit {last.score}%. Clues stop.</div>
+          <div className="banner big">{last.word} hit {last.score}%, write your guess!</div>
         )}
         {v.phase === "guessing" && !isHost && <GuessInput key={v.rounds.length} done={me.guessed} busy={v.busy} send={send} />}
-        {v.phase === "guessing" && (isHost || me.guessed) && (
-          <p className="muted">{v.busy ? <span className="dots">Checking guesses</span> : "Guesses are revealed together once everyone has written one."}</p>
-        )}
+        {v.phase === "guessing" && (isHost || me.guessed) && v.busy && <p className="muted dots">Checking guesses</p>}
 
         {v.phase === "roundEnd" && (
           <div className="stack" style={{ gap: 12 }}>
-            <div className={`banner${found ? "" : " info"}`}>
+            {found && (
+              <div className="found" role="status">
+                <span className="found-kicker">Found it!</span>
+                <span className="found-word">{host.hidden}</span>
+                <span className="found-who">
+                  {round.guesses.filter((g) => g.correct).map((g) => (g.playerId === v.me ? "You" : nameOf(v, g.playerId))).join(", ")} +1
+                </span>
+              </div>
+            )}
+            <div className="banner big note">
               {round.failed
                 ? `No clue hit 95% in ${MAX_CLUES}. ${isHost ? "You score" : `${host.name} scores`} nothing this round, and everyone else gets +1.`
                 : found
@@ -505,9 +502,13 @@ function Table({ v, send }: { v: View; send: Send }) {
             </div>
             <Guesses v={v} round={round} />
             <div>
+              {!isHost ? (
+                <p className="banner big note dots">Waiting for {host.name} to continue</p>
+              ) : (
               <button className="btn" onClick={() => send({ t: "next" })}>
-                {!turnOver ? `Start round ${v.rounds.length + 1}` : isLastTurn ? "See final scores" : v.turn >= v.order.length - 1 ? `Lap ${v.lap + 1}: ${nameOf(v, nextHost)} hosts` : `Next host: ${nameOf(v, nextHost)}`}
+                {!turnOver ? `Start round ${v.rounds.length + 1}` : isLastTurn ? "See final scores" : v.turn >= v.order.length - 1 ? `Lap ${v.lap + 1}: ${nameOf(v, nextHost)} deals` : `Next dealer: ${nameOf(v, nextHost)}`}
               </button>
+              )}
             </div>
           </div>
         )}
@@ -517,9 +518,9 @@ function Table({ v, send }: { v: View; send: Send }) {
         <details>
           <summary>Earlier rounds this turn</summary>
           <div className="stack">
-            {past.map((r, i) => (
-              <div key={i} className="stack" style={{ gap: 10 }}>
-                <p className="eyebrow" style={{ fontSize: 12 }}>Round {i + 1}</p>
+            {past.map((r, i) => ({ r, n: i + 1 })).reverse().map(({ r, n }) => (
+              <div key={n} className="stack" style={{ gap: 10 }}>
+                <p className="eyebrow" style={{ fontSize: 12 }}>Round {n}</p>
                 <ol className="clues">{r.clues.map((c) => <ClueCard key={c.word} clue={c} />)}</ol>
                 <Guesses v={v} round={r} />
               </div>
@@ -536,7 +537,8 @@ function Guesses({ v, round }: { v: View; round: View["rounds"][number] }) {
     <ul className="guesses" aria-label="Guesses">
       {round.guesses.map((g) => (
         <li key={g.playerId} className={g.correct ? "ok" : ""}>
-          {nameOf(v, g.playerId)}: {g.guess} {g.correct ? "✓" : "✗"}
+          <span className="who">{g.playerId === v.me ? "You" : nameOf(v, g.playerId)}</span>
+          <span className="what">{g.guess}{g.correct && " ✓"}</span>
         </li>
       ))}
     </ul>

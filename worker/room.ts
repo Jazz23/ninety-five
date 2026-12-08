@@ -92,7 +92,8 @@ export class Room extends DurableObject<Env> {
         err = g.guess(s, id, word);
         break;
       case "next":
-        g.advance(s);
+        if (id !== g.host(s)?.id) err = "Only the dealer can start the next round.";
+        else g.advance(s);
         break;
       case "skip":
         err = g.skip(s, id, this.connected());
