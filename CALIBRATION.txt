@@ -12,3 +12,4 @@ field, electron, 95
 field, football, 95
 field, farm, 95
 oxygen, water, 95
+spy, disguise, 95

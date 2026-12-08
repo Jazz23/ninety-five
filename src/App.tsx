@@ -506,19 +506,24 @@ function Table({ v, send }: { v: View; send: Send }) {
               <div className="banner big" role="status" style={{ flexDirection: "column", textAlign: "center", background: "none", padding: "20px 0", color: "var(--accent)" }}>
                 <span>The word was</span>
                 <span style={{ fontSize: "1.6em", lineHeight: 1 }}>{host.hidden}!</span>
+                <Points v={v} ids={round.guesses.filter((g) => g.correct).map((g) => g.playerId)} pts={1} />
               </div>
             )}
             {!found && (
               <div className="banner big" role="status" style={{ flexDirection: "column", textAlign: "center", background: "none", padding: "20px 0", color: "var(--accent)" }}>
                 {round.failed
                   ? (
-                    <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "4px 24px" }}>
-                      {v.players.filter((p) => p.id !== v.hostId).map((p) => (
-                        <span key={p.id}>{p.id === v.me ? "You" : p.name} +1</span>
-                      ))}
-                    </span>
+                    <>
+                      <span style={{ fontSize: "1.6em", lineHeight: 1 }}>Out of clues!</span>
+                      <Points v={v} ids={v.players.filter((p) => p.id !== v.hostId).map((p) => p.id)} pts={1} />
+                    </>
                   )
-                  : <span style={{ fontSize: "1.6em", lineHeight: 1 }}>Nobody found it!</span>}
+                  : (
+                    <>
+                      <span style={{ fontSize: "1.6em", lineHeight: 1 }}>Nobody found it!</span>
+                      <Points v={v} ids={[host.id]} pts={v.rounds.length} />
+                    </>
+                  )}
               </div>
             )}
             <Guesses v={v} round={round} />
@@ -550,6 +555,17 @@ function Table({ v, send }: { v: View; send: Send }) {
         </details>
       )}
     </section>
+  );
+}
+
+/** Who scored this round, e.g. "EVAN +1", in white under the yellow result. */
+function Points({ v, ids, pts }: { v: View; ids: string[]; pts: number }) {
+  return (
+    <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "4px 24px", marginTop: 10, color: "#fff" }}>
+      {ids.map((id) => (
+        <span key={id}>{id === v.me ? "You" : nameOf(v, id)} +{pts}</span>
+      ))}
+    </span>
   );
 }
 
