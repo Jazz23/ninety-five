@@ -13,6 +13,7 @@ type Msg =
   | { t: "guess"; word: string }
   | { t: "next" }
   | { t: "skip" }
+  | { t: "again" }
   | { t: "leave" }
   | { t: "rename"; name: string };
 
@@ -94,6 +95,9 @@ export class Room extends DurableObject<Env> {
       case "next":
         if (id !== g.host(s)?.id) err = "Only the dealer can start the next round.";
         else g.advance(s);
+        break;
+      case "again":
+        err = g.playAgain(s);
         break;
       case "skip":
         err = g.skip(s, id, this.connected());

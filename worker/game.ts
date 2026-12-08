@@ -139,6 +139,14 @@ export function start(s: State, by: string, nouns: string[], rng: Rng = Math.ran
   return null;
 }
 
+/** After game over: everyone goes back to the lobby together, same room, players and laps. */
+export function playAgain(s: State): string | null {
+  if (s.phase !== "over") return "The game isn't over yet.";
+  Object.assign(s, { phase: "lobby", order: [], turn: 0, rounds: [], pending: {}, busy: false, lap: 1, deck: [] });
+  for (const p of s.players) Object.assign(p, { score: 0, words: [], hidden: null });
+  return null;
+}
+
 /** Fresh words for everyone at the start of each lap; words never repeat within a game. */
 function deal(s: State) {
   for (const p of s.players) {

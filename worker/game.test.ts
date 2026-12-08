@@ -176,6 +176,17 @@ describe("guessing and scoring", () => {
     expect(h.score).toBe(6);
     expect(s.turn).toBe(1);
   });
+  test("play again returns everyone to the lobby with scores reset", () => {
+    const s = game(2);
+    expect(g.playAgain(s)).toMatch(/isn't over/);
+    s.phase = "over";
+    s.players[0].score = 4;
+    expect(g.playAgain(s)).toBeNull();
+    expect(s.phase).toBe("lobby");
+    expect(s.players.map((p) => p.score)).toEqual([0, 0]);
+    expect(s.players.every((p) => !p.words.length && p.hidden === null)).toBe(true);
+  });
+
   test("game ends after everyone hosted; ties share the win", () => {
     const s = game();
     for (let t = 0; t < 3; t++) {
