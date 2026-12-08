@@ -22,15 +22,14 @@ const all = (s: g.State) => new Set(s.players.map((p) => p.id));
 const guessers = (s: g.State) => s.players.filter((p) => p.id !== s.order[s.turn]);
 
 describe("lobby", () => {
-  test("needs 3 players and only the creator starts", () => {
+  test("needs 2 players and only the creator starts", () => {
     const s = g.newState("ABCD", "p0");
     g.join(s, "p0", "A");
+    expect(g.start(s, "p0", nouns)).toMatch(/at least 2/);
     g.join(s, "p1", "B");
-    expect(g.start(s, "p0", nouns)).toMatch(/at least 3/);
-    g.join(s, "p2", "C");
     expect(g.start(s, "p1", nouns)).toMatch(/creator/);
     expect(g.start(s, "p0", nouns)).toBeNull();
-    expect(g.join(s, "p3", "D")).toMatch(/started/);
+    expect(g.join(s, "p2", "C")).toMatch(/started/);
     expect(g.join(s, "p1", "B")).toBeNull(); // reconnect
   });
   test("max 10 players, unique names", () => {
@@ -40,6 +39,18 @@ describe("lobby", () => {
     const t = g.newState("ABCD", "p0");
     g.join(t, "p0", "Sam");
     expect(g.join(t, "p1", " sam ")).toMatch(/taken/);
+  });
+  test("rename keeps names unique and works mid-game", () => {
+    const s = g.newState("ABCD", "p0");
+    g.join(s, "p0", "A");
+    g.join(s, "p1", "B");
+    expect(g.rename(s, "p1", " a ")).toMatch(/taken/);
+    expect(g.rename(s, "p1", "  ")).toMatch(/Enter/);
+    expect(g.rename(s, "p1", "b")).toBeNull(); // own name, different case
+    expect(g.rename(s, "x", "Z")).toMatch(/not in/);
+    g.start(s, "p0", nouns);
+    expect(g.rename(s, "p0", "Alice")).toBeNull();
+    expect(s.players.find((p) => p.id === "p0")!.name).toBe("Alice");
   });
 });
 

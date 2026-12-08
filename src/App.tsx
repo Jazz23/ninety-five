@@ -40,8 +40,8 @@ function Header() {
   return (
     <header className="wrap top">
       <a className="brand" href="/" onClick={(e) => (e.preventDefault(), go("/"))}>
-        <span className="chip">95</span>
-        <span className="name">Ninety-Five</span>
+        <span className="chip">HIT</span>
+        <span className="name">95</span>
       </a>
       <nav className="nav" aria-label="Main">
         <a href="/#how">How to play</a>
@@ -79,15 +79,14 @@ function Landing() {
     <main>
       <section className="wrap hero" id="top">
         <div className="stack" style={{ gap: 22 }}>
-          <p className="eyebrow">The word-clue party game · 3+ players</p>
           <h1>
-            Get close.
+            Can you
             <br />
-            Not too close.
+            hit 95?
           </h1>
           <p className="lead">
-            Hide a word. Lay down clue cards. An AI scores how close each clue is to your word, and the round stops the
-            moment one hits 95%. Your friends score if they find it. You score if they don’t.
+            The host picks a word, then they give clues. Each clue is given a % score. If a clue hits 95% or more, the
+            host stops giving clues. The host wins by tricking the players, and the players win by guessing the word!
           </p>
           <form className="join" onSubmit={join}>
             <label htmlFor="code">Have a room code?</label>
@@ -95,7 +94,8 @@ function Landing() {
               <input id="code" className="field code" placeholder="KQ7P" autoComplete="off" maxLength={4} value={code} onChange={(e) => setCode(e.target.value)} />
               <button className="btn ghost">Join</button>
             </div>
-            <button type="button" className="btn" style={{ height: 58, fontSize: 17 }} onClick={create} disabled={busy}>
+            <label htmlFor="new">Don’t have a room code?</label>
+            <button id="new" type="button" className="btn" style={{ height: 64, fontSize: 26 }} onClick={create} disabled={busy}>
               {busy ? "Starting…" : "Start a new game"}
             </button>
             {err && <p role="alert" style={{ color: "var(--bad)" }}>{err}</p>}
@@ -103,17 +103,17 @@ function Landing() {
         </div>
         <div className="panel" aria-label="Example round">
           <div className="panel-head">
-            <span>Round 1 · Maya hosts</span>
+            <span>Example</span>
             <span>5 of 10 clues</span>
           </div>
           <div className="row" style={{ gap: 12 }}>
             <div className="secret"><b>Water</b><span>Hidden word</span></div>
-            <p className="muted" style={{ fontSize: 14 }}>Each clue card shows its similarity score. One at 95% or higher ends the clues.</p>
           </div>
+          <p className="panel-note">If a clue hits 95%, the host stops giving clues!</p>
           <ol className="clues">
-            {demo.map(([w, s], i) => <ClueCard key={w} clue={{ word: w, score: s }} tilt={[-2, 1.5, -1, 2, -1.5][i]} />)}
+            {demo.map(([w, s]) => <ClueCard key={w} clue={{ word: w, score: s }} />)}
           </ol>
-          <div className="banner"><Check /> LIQUID hit 96%. Clues stop. Write your guess.</div>
+          <div className="banner big">Liquid hit 96%, write your guess!</div>
         </div>
       </section>
 
@@ -187,7 +187,7 @@ function Landing() {
       </section>
 
       <footer>
-        <div className="wrap"><span>Ninety-Five</span><a href="#how">Rules</a></div>
+        <div className="wrap"><span>Hit 95</span><a href="#how">Rules</a></div>
       </footer>
     </main>
   );
@@ -327,6 +327,15 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
   const isCreator = v.me === v.creatorId;
   const hostGone = v.hostId && !v.players.find((p) => p.id === v.hostId)?.connected;
   const ranked = v.phase === "lobby" ? v.players : [...v.players].sort((a, b) => b.score - a.score);
+  const myName = v.players.find((p) => p.id === v.me)?.name;
+  // The name being edited; the editor closes itself once the server accepts a new name.
+  const [editFrom, setEditFrom] = useState<string | null>(null);
+  const editing = editFrom !== null && editFrom === myName;
+  const [draft, setDraft] = useState("");
+  // Remember the name the server accepted, so the next room starts with it.
+  useEffect(() => {
+    if (myName) localStorage.setItem("nf-name", myName);
+  }, [myName]);
   return (
     <aside className="panel" aria-label="Players">
       <div className="panel-head"><span>Room {v.code}</span><span>{v.players.length} players</span></div>
@@ -345,6 +354,25 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
           </li>
         ))}
       </ul>
+      {editing ? (
+        <form
+          className="row"
+          style={{ gap: 6 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (draft.trim() && draft.trim() !== myName) send({ t: "rename", name: draft });
+            else setEditFrom(null);
+          }}
+        >
+          <label htmlFor="rename" className="sr" style={{ position: "absolute", left: -9999 }}>New name</label>
+          <input id="rename" className="field" style={{ height: 44, fontSize: 15 }} maxLength={20} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditFrom(null)} />
+          <button className="btn small">Save</button>
+        </form>
+      ) : (
+        <button className="btn small ghost" onClick={() => (setDraft(myName ?? ""), setEditFrom(myName ?? null))}>
+          Rename
+        </button>
+      )}
       {v.order.length > 0 && v.phase !== "over" && (
         <p className="muted" style={{ fontSize: 13 }}>
           {v.laps > 1 && `Lap ${v.lap} of ${v.laps} · `}Host order: {v.order.map((id, i) => (i === v.turn ? `▸ ${nameOf(v, id)}` : nameOf(v, id))).join(" · ")}
@@ -369,7 +397,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       <p className="lead">
         Share the code or this link: <a href={link}>{link}</a>
       </p>
-      <p className="muted">3 to 10 players. {v.players.length < 3 ? `Need ${3 - v.players.length} more.` : "Ready when you are."}</p>
+      <p className="muted">2 to 10 players. {v.players.length < 2 ? `Need ${2 - v.players.length} more.` : "Ready when you are."}</p>
       <div className="stack" style={{ gap: 8 }}>
         <span id="laps-label" style={{ fontSize: 14, fontWeight: 600 }}>Laps around the table</span>
         <div className="row" role="group" aria-labelledby="laps-label">
@@ -387,7 +415,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       </div>
       <div className="row">
         {isCreator ? (
-          <button className="btn" disabled={v.players.length < 3} onClick={() => send({ t: "start" })}>Start game</button>
+          <button className="btn" disabled={v.players.length < 2} onClick={() => send({ t: "start" })}>Start game</button>
         ) : (
           <p className="muted">Waiting for {nameOf(v, v.creatorId)} to start…</p>
         )}

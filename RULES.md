@@ -1,4 +1,4 @@
-# Ninety-Five Rules
+# Hit 95 Rules
 
 ## Overview
 

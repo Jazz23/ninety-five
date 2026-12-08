@@ -13,7 +13,8 @@ type Msg =
   | { t: "guess"; word: string }
   | { t: "next" }
   | { t: "skip" }
-  | { t: "leave" };
+  | { t: "leave" }
+  | { t: "rename"; name: string };
 
 async function playerId(token: string) {
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
@@ -95,6 +96,9 @@ export class Room extends DurableObject<Env> {
         break;
       case "skip":
         err = g.skip(s, id, this.connected());
+        break;
+      case "rename":
+        err = g.rename(s, id, String(msg.name ?? ""));
         break;
       case "leave":
         g.leaveLobby(s, id);

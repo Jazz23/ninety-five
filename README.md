@@ -1,4 +1,4 @@
-# Ninety-Five
+# Hit 95
 
 The word-clue party game (rules: [RULES.md](RULES.md)). React + Vite front end, a Cloudflare Worker with one Durable Object per game room (`worker/room.ts`), and a pure rules engine (`worker/game.ts`).
 

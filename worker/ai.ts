@@ -19,7 +19,7 @@ function key(env: AiEnv) {
 async function post(env: AiEnv, path: string, body: unknown) {
   const res = await fetch(BASE + path, {
     method: "POST",
-    headers: { Authorization: `Bearer ${key(env)}`, "Content-Type": "application/json", "X-Title": "Ninety-Five" },
+    headers: { Authorization: `Bearer ${key(env)}`, "Content-Type": "application/json", "X-Title": "Hit 95" },
     body: JSON.stringify(body),
   });
   const json = (await res.json().catch(() => null)) as any;
@@ -126,8 +126,9 @@ export async function scoreClue(env: AiEnv, clue: string, hidden: string) {
 
 export const guessQuestion = (guess: string, hidden: string) =>
   `In a word-guessing game the hidden word is "${hidden}" and a player guessed "${guess}". Does the guess name the same thing as the hidden word: ` +
-  `the same word, a misspelling or typo of it, a singular or plural of it, or a true synonym (another name for exactly the same thing, like "couch" for "sofa")? ` +
-  `A merely related word (like "lake" for "water") does not count.`;
+  `the same word, a misspelling or typo of it, a singular or plural of it, a true synonym (another name for exactly the same thing, like "couch" for "sofa"), ` +
+  `or a compound word built on it that names a kind of it (like "hamburger" or "cheeseburger" for "burger")? ` +
+  `A merely related word (like "lake" for "water") does not count, nor does a word that only happens to contain its letters (like "million" for "lion").`;
 
 /** Judges guesses (playerId → guess). Retries once; throws if Jev keeps failing. */
 export async function judgeGuesses(env: AiEnv, hidden: string, guesses: [string, string][]) {

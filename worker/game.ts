@@ -1,6 +1,6 @@
-// Pure rules engine for Ninety-Five (see RULES.md). No I/O: AI results are passed in.
+// Pure rules engine for Hit 95 (see RULES.md). No I/O: AI results are passed in.
 
-export const MIN_PLAYERS = 3;
+export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 10;
 export const WORDS_DEALT = 3;
 export const MAX_CLUES = 10;
@@ -86,9 +86,26 @@ export function join(s: State, id: string, name: string): string | null {
   if (s.phase !== "lobby") return "This game has already started.";
   if (s.players.length >= MAX_PLAYERS) return "This room is full.";
   const clean = name.trim().slice(0, 20);
-  if (!clean) return "Enter a name.";
-  if (s.players.some((p) => norm(p.name) === norm(clean))) return "That name is taken in this room.";
+  const err = badName(s, id, clean);
+  if (err) return err;
   s.players.push({ id, name: clean, score: 0, words: [], hidden: null });
+  return null;
+}
+
+function badName(s: State, id: string, clean: string): string | null {
+  if (!clean) return "Enter a name.";
+  if (s.players.some((p) => p.id !== id && norm(p.name) === norm(clean))) return "That name is taken in this room.";
+  return null;
+}
+
+/** Changes a player's display name. Allowed in any phase: everything else refers to players by id. */
+export function rename(s: State, id: string, name: string): string | null {
+  const p = player(s, id);
+  if (!p) return "You're not in this room.";
+  const clean = name.trim().slice(0, 20);
+  const err = badName(s, id, clean);
+  if (err) return err;
+  p.name = clean;
   return null;
 }
 
