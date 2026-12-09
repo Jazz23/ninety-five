@@ -14,7 +14,7 @@ LIQUID hit 96%, write your guess\!
 
 ## **THE DEALER\!**
 
-The devious Dealer is given 3 words, picks one as their hidden word, then has to trick the players. If nobody guesses the Dealer’s word, then the Dealer gets a point and keeps giving hints. But don’t worry, everyone gets to play as the Dealer once\!
+The devious Dealer is given 3 words, picks one as their hidden word, then has to trick the players. If nobody guesses the Dealer’s word, then the Dealer gets a point and keeps giving hints.\!
 
 The Dealer is given 3 words, then hides their favorite word\! 
 

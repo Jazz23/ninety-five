@@ -39,6 +39,9 @@ export default {
       return Response.json({ url: session.url });
     }
 
+    const exists = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{4})$/);
+    if (exists && request.method === "GET") return env.ROOM.getByName(exists[1]).fetch("https://room/exists");
+
     const ws = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{4})\/ws$/);
     if (ws) return env.ROOM.getByName(ws[1]).fetch(request);
 

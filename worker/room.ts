@@ -41,6 +41,7 @@ export class Room extends DurableObject<Env> {
       await this.save();
       return new Response("ok");
     }
+    if (url.pathname === "/exists") return new Response(null, { status: this.s ? 204 : 404 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
 
     const [client, server] = Object.values(new WebSocketPair());

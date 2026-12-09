@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import type { View } from "../worker/game";
+import { MAX_PLAYERS, type View } from "../worker/game";
 
 const MAX_CLUES = 10;
 const MAX_LAPS = 10;
@@ -57,9 +57,9 @@ function Header({ inGame }: { inGame: boolean }) {
       </a>
       <nav className="nav" aria-label="Main">
         {inGame ? (
-          <button type="button" className="linkish" onClick={() => help.current?.showModal()}>How to play</button>
+          <button type="button" className="linkish" onClick={() => help.current?.showModal()}>How to play?</button>
         ) : (
-          <a href="/#how">How to play</a>
+          <a href="/#how">How to play?</a>
         )}
         {user ? (
           <>
@@ -74,7 +74,7 @@ function Header({ inGame }: { inGame: boolean }) {
         <dialog ref={help} className="help" aria-labelledby="help-title" onClick={(e) => e.target === e.currentTarget && help.current?.close()}>
           <button type="button" className="help-x" aria-label="Close" onClick={() => help.current?.close()}>×</button>
           <div className="stack" style={{ gap: 20 }}>
-            <h2 id="help-title" style={{ color: "var(--accent)" }}>How to play</h2>
+            <h2 id="help-title" style={{ color: "var(--accent)" }}>How to play?</h2>
             <HowSteps />
             <ScoreSheet />
           </div>
@@ -165,12 +165,16 @@ function Landing() {
       setErr(`Couldn't open checkout: ${(e as Error).message}`);
     }
   };
-  const join = (e: FormEvent) => {
+  const join = async (e: FormEvent) => {
     e.preventDefault();
-    if (/^[A-Za-z0-9]{4}$/.test(code.trim())) go(`/r/${code.trim().toUpperCase()}`);
-    else setErr("Room codes are 4 letters or digits.");
+    const c = code.trim().toUpperCase();
+    if (!/^[A-Z0-9]{4}$/.test(c)) return setErr("Room codes are 4 letters or digits.");
+    setErr("");
+    const res = await fetch(`/api/rooms/${c}`).catch(() => null);
+    if (res?.ok) go(`/r/${c}`);
+    else setErr(res?.status === 404 ? `Room ${c} does not exist.` : "Couldn't reach the server. Try again?");
   };
-  const demo: [string, number][] = [["river", 58], ["thirst", 71], ["rain", 79], ["ocean", 87], ["liquid", 96]];
+  const demo: [string, number][] = [["ocean", 87], ["river", 58], ["rain", 79], ["thirst", 71], ["liquid", 97]];
   return (
     <main>
       <section className="wrap hero" id="top">
@@ -181,28 +185,40 @@ function Landing() {
             hit 95?
           </h1>
           <p className="lead">
-            The Dealer picks a word and gives clues. The Dealer stops giving clues once they hit a score of 95%. Trick the
-            players as the Dealer or guess the word!
+            The Dealer picks a word and gives clues. The Dealer stops giving clues once they hit 95%. The players guess the
+            word!
           </p>
-          <form className="panel join" onSubmit={join}>
-            <label htmlFor="code">Have a room code?</label>
-            <div className="row">
-              <input id="code" className="field code" placeholder="KQ7P" autoComplete="off" maxLength={4} value={code} onChange={(e) => setCode(e.target.value)} />
-              <button className="btn">Join</button>
-            </div>
-            <label htmlFor="new">Don’t have a room code?</label>
-            <button id="new" type="button" className="btn" onClick={create} disabled={busy}>
-              {busy ? "Starting…" : "Start a new game"}
-            </button>
-            {err && <p role="alert" style={{ color: "var(--bad)" }}>{err}</p>}
-            {new URLSearchParams(location.search).get("tip") === "thanks" && <p role="status">Thanks for the tip!</p>}
-            <button type="button" className="btn small" onClick={tip}>Tip $5</button>
-          </form>
         </div>
+        <form className="panel join" onSubmit={join}>
+          <label htmlFor="code">Have a room code?</label>
+          <div className="row">
+            <input id="code" className="field code" placeholder="KQ7P" autoComplete="off" maxLength={4} value={code} onChange={(e) => setCode(e.target.value)} />
+            <button className="btn">Join</button>
+          </div>
+          <label htmlFor="new">Don’t have a code?</label>
+          <button id="new" type="button" className="btn" onClick={create} disabled={busy}>
+            {busy ? "Creating…" : "Create a room"}
+          </button>
+          {err && <p role="alert" style={{ color: "var(--bad)" }}>{err}</p>}
+          {new URLSearchParams(location.search).get("tip") === "thanks" && <p role="status">Thanks for the tip!</p>}
+          <button type="button" className="btn small" onClick={tip}>Tip $5</button>
+        </form>
+      </section>
+
+      <section id="how" className="how">
+        <div className="wrap section">
+          <div className="stack" style={{ gap: 12 }}>
+            <h2 style={{ color: "var(--accent)" }}>How to play?</h2>
+          </div>
+          <HowSteps />
+        </div>
+      </section>
+
+      <section className="wrap" style={{ paddingBottom: "var(--section-gap)" }}>
         <div className="panel" aria-label="Example round">
           <div className="panel-head">
             <span>Example Dealer</span>
-            <span>5 of 10 clues</span>
+            <span>5/10 clues</span>
           </div>
           <div className="row" style={{ gap: 12 }}>
             <div className="secret"><b>Water</b><span>Hidden word</span></div>
@@ -210,16 +226,7 @@ function Landing() {
           <ol className="clues">
             {demo.map(([w, s]) => <ClueCard key={w} clue={{ word: w, score: s }} />)}
           </ol>
-          <HitBanner word="Liquid" score={96} />
-        </div>
-      </section>
-
-      <section id="how" className="how">
-        <div className="wrap section">
-          <div className="stack" style={{ gap: 12 }}>
-            <h2 style={{ color: "var(--accent)" }}>How to play</h2>
-          </div>
-          <HowSteps />
+          <HitBanner word="Liquid" score={97} />
         </div>
       </section>
 
@@ -234,15 +241,17 @@ function Landing() {
 function HowSteps() {
   return (
     <div className="steps">
-      <Step n={1} title="Pick a word">The devious Dealer is given 3 words, then picks their favorite!</Step>
-      <Step n={2} title="Give clues">
-        As the Dealer, you’ll give clues to your word, and every clue has a score. Clues stop once one hits 95% or more
-        OR the Dealer runs out of clues - they only have 10! If the Dealer runs out of clues, they lose and the players
-        each get a point!
+      <Step n={1} title="Pick a word!">The devious Dealer is given 3 words, then picks their favorite!</Step>
+      <Step n={2} title="Clue time!">
+        The Dealer gives clues to their word. Clue Time ends once the Dealer gives a clue that hits a score of 95% or more
+        OR the Dealer runs out of clues - they only have 10! If the Dealer runs out, they lose and each player gets a point!
       </Step>
-      <Step n={3} title="Guessing time!">
-        If the Dealer doesn’t run out of clues, players have to guess the Dealer’s word. Anyone who guesses right gets a
-        point, but if nobody guesses right, the Dealer gets a point, AND gets to go again, giving even more clues!
+      <Step n={3} title="Guess time!">
+        If the Dealer hits 95% or more, the players have to guess the Dealer’s word. Whoever guesses right gets a point,
+        but if nobody guesses right, the Dealer gets a point AND goes back to Clue Time!
+      </Step>
+      <Step n={4} title="Switcheroo!">
+        Once the Dealer’s turn ends, a new Dealer is chosen. Have fun!
       </Step>
     </div>
   );
@@ -254,11 +263,11 @@ function ScoreSheet() {
       <table>
         <caption>Score sheet</caption>
         <tbody>
-          <tr><td>If your guess is correct you get…</td><td>+1 point!</td></tr>
-          <tr><td>If the Dealer runs out of clues, every player gets…</td><td>+1 point!</td></tr>
-          <tr><td>If the Dealer tricks everyone on round 1, they get…</td><td>+1 point!</td></tr>
-          <tr><td>If the Dealer tricks everyone on round 2, they get…</td><td>+2 points!</td></tr>
-          <tr><td style={{ border: 0 }}>If the Dealer tricks everyone on round 3, they get…</td><td style={{ border: 0 }}>+3 points!</td></tr>
+          <tr><td>If your guess is correct, you get…</td><td>+1 point!</td></tr>
+          <tr><td>If the Dealer loses, all players get…</td><td>+1 point!</td></tr>
+          <tr><td>If the Dealer wins round 1, they get…</td><td>+1 point!</td></tr>
+          <tr><td>If the Dealer wins round 2, they get…</td><td>+2 points!</td></tr>
+          <tr><td style={{ border: 0 }}>If the Dealer wins round 3, they get…</td><td style={{ border: 0 }}>+3 points!</td></tr>
         </tbody>
       </table>
     </div>
@@ -277,8 +286,7 @@ function HitBanner({ word, score, prompt = true }: { word: string; score: number
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <div className="card">
-      <span className="n">{n}</span>
-      <h3>{title}</h3>
+      <h3>{n}: {title}</h3>
       <p>{children}</p>
     </div>
   );
@@ -305,7 +313,7 @@ function RoomGate({ code }: { code: string }) {
       <main className="wrap">
         <form
           className="panel join"
-          style={{ maxWidth: 520 }}
+          style={{ maxWidth: 500, margin: "0 auto" }}
           onSubmit={(e) => {
             e.preventDefault();
             if (!name.trim()) return;
@@ -313,11 +321,9 @@ function RoomGate({ code }: { code: string }) {
             setReady(true);
           }}
         >
-          <p className="eyebrow">Room {code}</p>
-          <h2 style={{ fontSize: 32 }}>What should we call you?</h2>
-          <label htmlFor="nm">Your name</label>
-          <input id="nm" className="field" maxLength={20} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-          <button className="btn">Join room</button>
+          <h2 style={{ fontSize: "clamp(20px, 6vw, 32px)", whiteSpace: "nowrap", color: "var(--accent)" }}><label htmlFor="nm" style={{ font: "inherit", color: "inherit" }}>What’s your name?</label></h2>
+          <input id="nm" className="field" style={{ flex: "none" }} maxLength={20} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+          <button className="btn">Join room {code}</button>
         </form>
       </main>
     );
@@ -371,9 +377,9 @@ function Room({ code, name, onRename }: { code: string; name: string; onRename: 
   const { view: v, error, fatal, send } = useRoom(code, name);
   if (fatal)
     return (
-      <main className="wrap stack" style={{ maxWidth: 640 }}>
-        <div className="banner bad" role="alert">{fatal}</div>
-        <div className="row">
+      <main className="wrap">
+        <div className="panel join" style={{ width: "fit-content", maxWidth: "100%", margin: "0 auto" }}>
+          <h2 role="alert" style={{ fontSize: "clamp(20px, 5vw, 28px)", color: "var(--accent)" }}>{fatal}</h2>
           {/taken/.test(fatal) && <button className="btn" onClick={onRename}>Pick another name</button>}
           <button className="btn" onClick={() => go("/")}>Back home</button>
         </div>
@@ -420,7 +426,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
   }, [myName]);
   return (
     <aside className="panel" aria-label="Players">
-      <div className="panel-head"><span>Room {v.code}</span><span>{v.players.length} players</span></div>
+      <div className="panel-head"><span>Room {v.code}</span><span>{v.players.length}/{MAX_PLAYERS} players</span></div>
       <ul className="players">
         {ranked.map((p) => (
           <li key={p.id} className={p.connected ? "" : "off"}>
@@ -478,21 +484,15 @@ function Lobby({ v, send }: { v: View; send: Send }) {
         <span className="code-big">{v.code}</span>
         <button className="btn" onClick={copy} aria-live="polite">{copied ? "Copied!" : "Copy link"}</button>
       </div>
-      <p className="muted">2 to 10 players. {v.players.length < 2 ? `Need ${2 - v.players.length} more.` : "Ready when you are."}</p>
-      <div className="stack" style={{ gap: 8 }}>
-        <span id="laps-label" style={{ fontSize: 14, fontWeight: 600 }}>Laps around the table</span>
-        <div className="row" role="group" aria-labelledby="laps-label">
-          {isCreator && (
-            <button className="btn small" aria-label="Fewer laps" disabled={v.laps <= 1} onClick={() => send({ t: "laps", n: v.laps - 1 })}>−</button>
-          )}
-          <span className="sc" style={{ fontFamily: "var(--display)", fontSize: 28, minWidth: 40, textAlign: "center" }} aria-live="polite">{v.laps}</span>
-          {isCreator && (
-            <button className="btn small" aria-label="More laps" disabled={v.laps >= MAX_LAPS} onClick={() => send({ t: "laps", n: v.laps + 1 })}>+</button>
-          )}
-        </div>
-        <p className="muted" style={{ fontSize: 14 }}>
-          Each lap, everyone deals once with a fresh set of words. Scores carry over between laps.
-        </p>
+      <div className="row" role="group" aria-labelledby="laps-label">
+        {isCreator && (
+          <button className="btn small" aria-label="Fewer laps" disabled={v.laps <= 1} onClick={() => send({ t: "laps", n: v.laps - 1 })}>−</button>
+        )}
+        <span className="sc" style={{ fontFamily: "var(--display)", fontSize: 28, minWidth: 40, textAlign: "center" }} aria-live="polite">{v.laps}</span>
+        {isCreator && (
+          <button className="btn small" aria-label="More laps" disabled={v.laps >= MAX_LAPS} onClick={() => send({ t: "laps", n: v.laps + 1 })}>+</button>
+        )}
+        <span id="laps-label" style={{ fontSize: 28 }}>Laps around the table!</span>
       </div>
       <div className="row">
         {isCreator ? (
@@ -561,7 +561,7 @@ function Table({ v, send }: { v: View; send: Send }) {
       <div className="panel">
         <div className="panel-head">
           <span>{isHost ? "You deal" : `${host.name} deals`}</span>
-          <span>{round.clues.length} of {MAX_CLUES} clues</span>
+          <span>{round.clues.length}/{MAX_CLUES} clues</span>
         </div>
         {isHost && (
           <div className="row" style={{ gap: 12 }}>
@@ -577,7 +577,7 @@ function Table({ v, send }: { v: View; send: Send }) {
         </ol>
 
         {v.phase === "clues" && isHost && <ClueInput disabled={v.busy} send={send} />}
-        {v.phase === "clues" && !isHost && <div className="banner big note">{v.busy ? <span className="dots">Scoring a clue</span> : `Waiting for ${host.name}’s next clue…`}</div>}
+        {v.phase === "clues" && !isHost && <div className="banner big note">{v.busy ? <span className="dots">Scoring a clue</span> : <span className="dots">Waiting for {host.name}’s next clue</span>}</div>}
         {v.phase === "guessing" && last && (
           <HitBanner word={last.word} score={last.score} prompt={!isHost} />
         )}
@@ -645,7 +645,7 @@ function Table({ v, send }: { v: View; send: Send }) {
 /** Who scored this round, e.g. "EVAN +1", in white under the yellow result. */
 function Points({ v, ids, pts }: { v: View; ids: string[]; pts: number }) {
   return (
-    <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "4px 24px", marginTop: 10, color: "#fff" }}>
+    <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "4px 24px", marginTop: 10, color: "var(--ink)" }}>
       {ids.map((id) => (
         <span key={id}>{id === v.me ? "You" : nameOf(v, id)} +{pts}</span>
       ))}
