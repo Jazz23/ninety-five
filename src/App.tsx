@@ -35,6 +35,7 @@ export default function App() {
     <>
       <Header inGame={!!code} />
       {code ? <RoomGate code={code} /> : path === "/signin" ? <SignIn /> : path === "/privacy" ? <Privacy /> : <Landing />}
+      {!code && <footer className="foot"><a href="/privacy">Privacy policy</a></footer>}
     </>
   );
 }
@@ -56,10 +57,8 @@ function Header({ inGame }: { inGame: boolean }) {
         <span className="name">95</span>
       </a>
       <nav className="nav" aria-label="Main">
-        {inGame ? (
+        {inGame && (
           <button type="button" className="linkish" onClick={() => help.current?.showModal()}>How to play?</button>
-        ) : (
-          <a href="/#how">How to play?</a>
         )}
         {user ? (
           <>
@@ -90,8 +89,8 @@ function SignIn() {
   const failed = new URLSearchParams(location.search).has("error");
   return (
     <main className="wrap">
-      <div className="panel stack" style={{ gap: 16, maxWidth: 420, margin: "0 auto" }}>
-        <h2>Sign in</h2>
+      <div className="panel stack" style={{ gap: 16, maxWidth: 540, margin: "0 auto" }}>
+        <h2 style={{ color: "var(--accent)" }}>Sign in</h2>
         <p>Optional. Every game works without an account.</p>
         {failed && <p role="alert" style={{ color: "var(--bad)" }}>Google sign-in didn’t finish. Try again?</p>}
         <a className="btn" href="/auth/google" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Continue with Google</a>
@@ -108,27 +107,27 @@ function Privacy() {
   return (
     <main className="wrap">
       <article className="panel stack" style={{ gap: 14, maxWidth: 720, margin: "0 auto" }}>
-        <h2>Privacy policy</h2>
+        <h2 style={{ color: "var(--accent)" }}>Privacy policy</h2>
         <p>Last updated December 9, 2026.</p>
-        <h3>Signing in (optional)</h3>
+        <h3 style={{ color: "var(--accent)" }}>Signing in (optional)</h3>
         <p>
           You can play Hit 95 without an account. If you sign in with Google, we receive only your Google account ID and email
           address. We keep them in a signed cookie in your browser for up to 30 days, or until you sign out. We don't get your
           name, photo, contacts or anything else from Google.
         </p>
-        <h3>Playing a game</h3>
+        <h3 style={{ color: "var(--accent)" }}>Playing a game</h3>
         <p>
           The name you enter, the words you pick, and the clues and guesses you send are stored with the game room so everyone
           in the room can see them. Clues and guesses are sent to OpenRouter, an AI service, to be scored. A random ID kept in
           your browser's local storage lets you rejoin a room.
         </p>
-        <h3>Payments</h3>
+        <h3 style={{ color: "var(--accent)" }}>Payments</h3>
         <p>Stripe handles all payments. We never see or store your card details. See Stripe's privacy policy for what it collects.</p>
-        <h3>Hosting</h3>
+        <h3 style={{ color: "var(--accent)" }}>Hosting</h3>
         <p>The site runs on Cloudflare, which may log basic request data (such as IP address) to operate and protect the service.</p>
-        <h3>What we don't do</h3>
-        <p>We don't sell your data, show ads, or use tracking cookies.</p>
-        <h3>Contact</h3>
+        <h3 style={{ color: "var(--accent)" }}>What we don't do</h3>
+        <p>We don't sell your data or use tracking cookies.</p>
+        <h3 style={{ color: "var(--accent)" }}>Contact</h3>
         <p>
           Questions or deletion requests: <a href="mailto:geohuntradmin@gmail.com">geohuntradmin@gmail.com</a>
         </p>
@@ -208,7 +207,7 @@ function Landing() {
       <section id="how" className="how">
         <div className="wrap section">
           <div className="stack" style={{ gap: 12 }}>
-            <h2 style={{ color: "var(--accent)" }}>How to play?</h2>
+            <h2 style={{ color: "var(--accent)", textAlign: "center" }}>How to play?</h2>
           </div>
           <HowSteps />
         </div>

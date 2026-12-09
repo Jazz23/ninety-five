@@ -50,6 +50,10 @@ input::placeholder { color: #ccbea5; }
 .nav { display: flex; gap: 20px; flex-wrap: wrap; font: 400 18px var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 .nav a { color: var(--accent); text-decoration: none; padding: 12px 0; }
 
+/* footer: sticky + top 100vh keeps it at the bottom of short pages */
+#root { min-height: 100vh; }
+.foot { position: sticky; top: 100vh; padding: 32px 20px; text-align: center; }
+
 /* controls */
 .btn { height: 54px; padding: 4px 24px 0; border-radius: 8px; border: 0; font: 400 20px var(--display); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
 /* shared look for every button: top-lit green, light edge, chunky base that presses down */
