@@ -5,7 +5,8 @@ export const MAX_PLAYERS = 10;
 export const WORDS_DEALT = 3;
 export const MAX_CLUES = 10;
 export const MAX_ROUNDS = 3;
-export const STOP_SCORE = 95;
+export const DEFAULT_TARGET = 100;
+export const MAX_TARGET = MAX_CLUES * 99; // a clue scores 99 at most
 export const MAX_LAPS = 10;
 
 export type Phase = "lobby" | "picking" | "clues" | "guessing" | "roundEnd" | "over";
@@ -32,7 +33,7 @@ export interface Guess {
 export interface Round {
   clues: Clue[];
   guesses: Guess[];
-  failed?: boolean; // 10 clues, none at 95: everyone else scored and the turn ended
+  failed?: boolean; // 10 clues short of the target: everyone else scored and the turn ended
 }
 
 export interface State {
@@ -45,6 +46,7 @@ export interface State {
   rounds: Round[]; // rounds of the current turn
   pending: Record<string, string>; // guesses not yet revealed
   busy: boolean; // an AI call is in flight
+  target: number; // clue scores must add up to this in a round to start guessing, set by the creator
   laps: number; // times around the table, set by the creator
   lap: number; // current lap, 1-based
   deck: string[]; // undealt nouns; each lap deals fresh words from it
@@ -64,11 +66,12 @@ export const singular = (s: string) => {
 export const sameWord = (a: string, b: string) => singular(a) === singular(b);
 
 export function newState(code: string, creatorId: string): State {
-  return { code, creatorId, players: [], phase: "lobby", order: [], turn: 0, rounds: [], pending: {}, busy: false, laps: 1, lap: 1, deck: [] };
+  return { code, creatorId, players: [], phase: "lobby", order: [], turn: 0, rounds: [], pending: {}, busy: false, target: DEFAULT_TARGET, laps: 1, lap: 1, deck: [] };
 }
 
 export const host = (s: State) => s.players.find((p) => p.id === s.order[s.turn]);
 export const round = (s: State) => s.rounds[s.rounds.length - 1];
+export const clueTotal = (r: Round) => r.clues.reduce((sum, c) => sum + c.score, 0);
 const player = (s: State, id: string) => s.players.find((p) => p.id === id);
 
 function shuffle<T>(xs: T[], rng: Rng): T[] {
@@ -123,6 +126,14 @@ export function setLaps(s: State, by: string, laps: number): string | null {
   return null;
 }
 
+export function setTarget(s: State, by: string, target: number): string | null {
+  if (by !== s.creatorId) return "Only the room creator can set the target score.";
+  if (s.phase !== "lobby") return "The game has already started.";
+  if (!Number.isInteger(target) || target < 1 || target > MAX_TARGET) return `Target score must be 1 to ${MAX_TARGET}.`;
+  s.target = target;
+  return null;
+}
+
 export function start(s: State, by: string, nouns: string[], rng: Rng = Math.random): string | null {
   if (by !== s.creatorId) return "Only the room creator can start.";
   if (s.phase !== "lobby") return "Already started.";
@@ -139,7 +150,7 @@ export function start(s: State, by: string, nouns: string[], rng: Rng = Math.ran
   return null;
 }
 
-/** After game over: everyone goes back to the lobby together, same room, players and laps. */
+/** After game over: everyone goes back to the lobby together, same room, players and settings. */
 export function playAgain(s: State): string | null {
   if (s.phase !== "over") return "The game isn't over yet.";
   Object.assign(s, { phase: "lobby", order: [], turn: 0, rounds: [], pending: {}, busy: false, lap: 1, deck: [] });
@@ -188,13 +199,13 @@ export function checkClue(s: State, by: string, clue: string): string | null {
 }
 
 /**
- * Records a scored clue. At 95+ the clues stop and everyone guesses. If the 10th clue still misses,
- * the host has failed: every other player scores 1, the host scores nothing, and the turn ends.
+ * Records a scored clue. Once the round's scores add up to the target, everyone guesses. If the 10th clue
+ * still falls short, the host has failed: every other player scores 1, the host scores nothing, and the turn ends.
  */
 export function addClue(s: State, clue: string, score: number): "guess" | "failed" | "more" {
   const r = round(s);
   r.clues.push({ word: norm(clue), score: Math.max(0, Math.min(100, Math.round(score))) });
-  if (score >= STOP_SCORE) {
+  if (clueTotal(r) >= s.target) {
     s.phase = "guessing";
     s.pending = {};
     return "guess";
@@ -295,6 +306,7 @@ export function view(s: State, me: string, connected: Set<string>) {
     busy: s.busy,
     order: s.order,
     turn: s.turn,
+    target: s.target,
     laps: s.laps,
     lap: s.lap,
     hostId: s.phase === "lobby" || s.phase === "over" ? null : hostId,

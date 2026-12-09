@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { MAX_PLAYERS, type View } from "../worker/game";
+import { MAX_PLAYERS, MAX_TARGET, clueTotal, type View } from "../worker/game";
 
 const MAX_CLUES = 10;
 const MAX_LAPS = 10;
-const STOP = 95;
 
 const token = () => {
   let t = localStorage.getItem("nf-token");
@@ -209,7 +208,7 @@ function Landing() {
     if (res?.ok) go(`/r/${c}`);
     else setErr(res?.status === 404 ? `Room ${c} does not exist.` : "Couldn't reach the server. Try again?");
   };
-  const demo: [string, number][] = [["sky", 62], ["animal", 49], ["cold", 77], ["ocean", 94], ["liquid", 99]];
+  const demo: [string, number][] = [["sky", 62], ["animal", 72], ["cold", 77], ["ocean", 94], ["liquid", 99]];
   return (
     <main>
       <section className="wrap hero" id="top">
@@ -220,7 +219,7 @@ function Landing() {
             hit 95?
           </h1>
           <p className="lead">
-            The Dealer picks a word and gives clues. The Dealer stops giving clues once they hit 95%. The players guess the
+            The Dealer picks a word and gives clues. Once the clue scores add up to the target, the players guess the
             word!
           </p>
         </div>
@@ -253,7 +252,7 @@ function Landing() {
         <div className="panel" aria-label="Example round">
           <div className="panel-head">
             <span>Example Dealer</span>
-            <span>5/10 clues</span>
+            <span>404/400 · 5/10 clues</span>
           </div>
           <div className="clues">
             <div className="secret"><b>Water</b><span>Hidden word</span></div>
@@ -261,7 +260,7 @@ function Landing() {
           <ol className="clues">
             {demo.map(([w, s]) => <ClueCard key={w} clue={{ word: w, score: s }} />)}
           </ol>
-          <HitBanner word="Liquid" score={99} />
+          <HitBanner total={404} />
         </div>
       </section>
 
@@ -278,11 +277,11 @@ function HowSteps() {
     <div className="steps">
       <Step n={1} title="Pick a word!">The devious Dealer is given 3 words and picks their favorite!</Step>
       <Step n={2} title="Clue time!">
-        The Dealer gives clues to their word. Clue Time ends once the Dealer gives a clue that hits a score of 95% or more
-        OR the Dealer runs out of clues - they only have 10! If the Dealer runs out, they lose and each player gets a point!
+        The Dealer gives clues to their word. Each clue's score is added to the total. Clue Time ends once the
+        total reaches the target score OR the Dealer runs out of clues - they only have 10! If the Dealer runs out, they lose and each player gets a point!
       </Step>
       <Step n={3} title="Guess time!">
-        If the Dealer hits 95% or more, the players have to guess the Dealer’s word. Whoever guesses right gets a point,
+        If the Dealer reaches the target score, the players have to guess the Dealer’s word. Whoever guesses right gets a point,
         but if nobody guesses right, the Dealer gets a point AND goes back to Clue Time!
       </Step>
       <Step n={4} title="Switcheroo!">
@@ -309,10 +308,10 @@ function ScoreSheet() {
   );
 }
 
-function HitBanner({ word, score, prompt = true }: { word: string; score: number; prompt?: boolean }) {
+function HitBanner({ total, prompt = true }: { total: number; prompt?: boolean }) {
   return (
     <div className="banner big" role="status" style={{ flexDirection: "column", alignItems: "flex-start", gap: 2, background: "none", padding: 0, color: "var(--accent)" }}>
-      <span style={{ fontSize: "1.5em", lineHeight: 1.05 }}>{word} hit {score}%!</span>
+      <span style={{ fontSize: "1.5em", lineHeight: 1.05 }}>Clues hit {total}!</span>
       {prompt && <span style={{ fontSize: "0.8em", letterSpacing: "0.08em" }}>Write your guess!</span>}
     </div>
   );
@@ -328,9 +327,8 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 }
 
 function ClueCard({ clue }: { clue: { word: string; score: number } }) {
-  const hit = clue.score >= STOP;
   return (
-    <li className={`clue${hit ? " hit" : ""}`}>
+    <li className="clue">
       <span className="w">{clue.word}</span>
       <div className="bar"><div style={{ width: `${clue.score}%` }} /></div>
       <span className="pct">{clue.score}%</span>
@@ -529,6 +527,34 @@ function Lobby({ v, send }: { v: View; send: Send }) {
         )}
         <span id="laps-label" style={{ fontSize: 28 }}>Laps around the table!</span>
       </div>
+      <div className="row" role="group" aria-labelledby="target-label">
+        {isCreator ? (
+          <>
+            {[100, 400].map((n) => (
+              <button key={n} className="btn small" disabled={v.target === n} onClick={() => send({ t: "target", n })}>{n}</button>
+            ))}
+            <input
+              key={v.target}
+              className="field"
+              style={{ flex: "0 0 110px", height: 44 }}
+              type="number"
+              required
+              min={1}
+              max={MAX_TARGET}
+              aria-labelledby="target-label"
+              defaultValue={v.target}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+              onBlur={(e) => {
+                if (!e.target.checkValidity()) e.target.value = String(v.target);
+                else if (Number(e.target.value) !== v.target) send({ t: "target", n: Number(e.target.value) });
+              }}
+            />
+          </>
+        ) : (
+          <span className="sc" style={{ fontFamily: "var(--display)", fontSize: 28, minWidth: 40, textAlign: "center" }} aria-live="polite">{v.target}</span>
+        )}
+        <span id="target-label" style={{ fontSize: 28 }}>Target score!</span>
+      </div>
       <div className="row">
         {isCreator ? (
           <button className="btn" disabled={v.players.length < 2} onClick={() => send({ t: "start" })}>Start game</button>
@@ -586,7 +612,7 @@ function Table({ v, send }: { v: View; send: Send }) {
   const host = v.players.find((p) => p.id === v.hostId)!;
   const round = v.rounds[v.rounds.length - 1];
   const past = v.rounds.slice(0, -1);
-  const last = round.clues[round.clues.length - 1];
+  const total = clueTotal(round);
   const found = round.guesses.some((g) => g.correct);
   const turnOver = v.phase === "roundEnd" && (found || round.failed || v.rounds.length >= 3);
   const isLastTurn = v.turn >= v.order.length - 1 && v.lap >= v.laps;
@@ -596,7 +622,7 @@ function Table({ v, send }: { v: View; send: Send }) {
       <div className="panel">
         <div className="panel-head">
           <span>{isHost ? "You deal" : `${host.name} deals`}</span>
-          <span>{round.clues.length}/{MAX_CLUES} clues</span>
+          <span>{total}/{v.target} · {round.clues.length}/{MAX_CLUES} clues</span>
         </div>
         <div className="clues">
           <div className="secret" role="status">
@@ -611,8 +637,8 @@ function Table({ v, send }: { v: View; send: Send }) {
 
         {v.phase === "clues" && isHost && <ClueInput disabled={v.busy} send={send} />}
         {v.phase === "clues" && !isHost && <div className="banner big note">{v.busy ? <span className="dots">Scoring a clue</span> : <span className="dots">Waiting for {host.name}’s next clue</span>}</div>}
-        {v.phase === "guessing" && last && (
-          <HitBanner word={last.word} score={last.score} prompt={!isHost && !me.guessed} />
+        {v.phase === "guessing" && (
+          <HitBanner total={total} prompt={!isHost && !me.guessed} />
         )}
         {v.phase === "guessing" && !isHost && (v.myGuess ? (
           <div role="status">

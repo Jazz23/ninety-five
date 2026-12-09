@@ -10,6 +10,7 @@ const seq = () => {
 function game(n = 3) {
   const s = g.newState("ABCD", "p0");
   for (let i = 0; i < n; i++) expect(g.join(s, `p${i}`, `P${i}`)).toBeNull();
+  expect(g.setTarget(s, "p0", 95)).toBeNull(); // low enough for one 99 clue to reach
   expect(g.start(s, "p0", nouns, seq())).toBeNull();
   pickHost(s);
   return s;
@@ -92,17 +93,21 @@ describe("clues", () => {
     g.addClue(s, "river", 40);
     expect(g.checkClue(s, h.id, "Rivers")).toMatch(/already used/);
   });
-  test("stops at 95 or more", () => {
+  test("guessing starts once the round's scores add up to the target", () => {
     const s = game();
-    expect(g.addClue(s, "a", 94.4)).toBe("more");
-    expect(g.addClue(s, "b", 95)).toBe("guess");
+    s.target = 100;
+    expect(g.addClue(s, "a", 99)).toBe("more");
+    expect(g.addClue(s, "b", 1)).toBe("guess");
     expect(s.phase).toBe("guessing");
+    g.resolveRound(s, {});
+    g.advance(s);
+    expect(g.addClue(s, "c", 99)).toBe("more"); // the total starts over each round
   });
   test("10 misses: everyone else +1, host nothing, and the turn ends", () => {
     const s = game();
     const h = g.host(s)!;
-    for (let i = 0; i < 9; i++) expect(g.addClue(s, `c${"x".repeat(i)}`, 94)).toBe("more");
-    expect(g.addClue(s, "river", 94)).toBe("failed");
+    for (let i = 0; i < 9; i++) expect(g.addClue(s, `c${"x".repeat(i)}`, 9)).toBe("more");
+    expect(g.addClue(s, "river", 9)).toBe("failed");
     expect(s.phase).toBe("roundEnd");
     expect(g.round(s).failed).toBe(true);
     expect(h.score).toBe(0);
@@ -120,7 +125,7 @@ describe("clues", () => {
     g.resolveRound(s, {});
     expect(h.score).toBe(1);
     g.advance(s);
-    for (let i = 0; i < 10; i++) g.addClue(s, `m${"x".repeat(i)}`, 50);
+    for (let i = 0; i < 10; i++) g.addClue(s, `m${"x".repeat(i)}`, 5);
     expect(h.score).toBe(1);
     for (const p of guessers(s)) expect(p.score).toBe(1);
     g.advance(s);
@@ -253,6 +258,7 @@ describe("laps", () => {
   const lobby = () => {
     const s = g.newState("ABCD", "p0");
     for (let i = 0; i < 3; i++) g.join(s, `p${i}`, `P${i}`);
+    g.setTarget(s, "p0", 95);
     return s;
   };
 
@@ -265,6 +271,16 @@ describe("laps", () => {
     expect(s.laps).toBe(2);
     g.start(s, "p0", many, seq());
     expect(g.setLaps(s, "p0", 3)).toMatch(/started/);
+  });
+
+  test("only the creator sets the target, in the lobby, 1 to 990", () => {
+    const s = lobby();
+    expect(g.setTarget(s, "p1", 400)).toMatch(/creator/);
+    for (const bad of [0, 991, 1.5, NaN]) expect(g.setTarget(s, "p0", bad)).toMatch(/1 to 990/);
+    expect(g.setTarget(s, "p0", 400)).toBeNull();
+    expect(s.target).toBe(400);
+    g.start(s, "p0", many, seq());
+    expect(g.setTarget(s, "p0", 100)).toMatch(/started/);
   });
 
   test("needs enough nouns for every lap", () => {

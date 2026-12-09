@@ -64,7 +64,7 @@ const logit = (p: number) => Math.log(Math.max(p, 1e-4) / Math.max(1 - p, 1e-4))
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 /** Probability that maps to itself: unrelated clues (piano for water) stay low whatever the slope. */
 export const ANCHOR = 0.04;
-/** Highest score a clue gets when it doesn't pass the gate: just under the 95 that ends the clues. */
+/** Highest score a clue gets when it doesn't pass the gate: just under 95, the near-perfect range. */
 export const GATED_MAX = 94;
 /** Highest score any clue can get: 100% would mean the clue is the hidden word itself, which isn't allowed. */
 export const MAX_SCORE = 99;

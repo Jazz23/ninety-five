@@ -19,7 +19,7 @@ Words are dealt from `NOUNS.txt` (one per line, `#` comments allowed).
 
 ## Calibrating clue scores
 
-`CALIBRATION.txt` lists `hidden word, clue, minimum score` or `hidden word, clue, max maximum score`, one pair per line. `bun run calibrate` asks Jev about every pair and refits the scoring so each pair stays within its limit: the curve's slope, and a gate that holds clues Jev doesn't call near-perfect at 94, so close associations can't end the round on their own. It then rewrites `worker/calibration.ts`; restart `bun dev` to pick it up.
+`CALIBRATION.txt` lists `hidden word, clue, minimum score` or `hidden word, clue, max maximum score`, one pair per line. `bun run calibrate` asks Jev about every pair and refits the scoring so each pair stays within its limit: the curve's slope, and a gate that holds clues Jev doesn't call near-perfect at 94. It then rewrites `worker/calibration.ts`; restart `bun dev` to pick it up.
 
 ## Test and deploy
 

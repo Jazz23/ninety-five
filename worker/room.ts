@@ -8,6 +8,7 @@ const NOUNS = g.parseNouns(nounsText);
 type Msg =
   | { t: "start" }
   | { t: "laps"; n: number }
+  | { t: "target"; n: number }
   | { t: "pick"; word: string }
   | { t: "clue"; word: string }
   | { t: "guess"; word: string }
@@ -30,6 +31,7 @@ export class Room extends DurableObject<Env> {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
       this.s = (await ctx.storage.get<g.State>("state")) ?? null;
+      if (this.s) this.s.target ??= g.DEFAULT_TARGET; // rooms saved before targets existed
     });
   }
 
@@ -80,6 +82,9 @@ export class Room extends DurableObject<Env> {
     switch (msg.t) {
       case "laps":
         err = g.setLaps(s, id, Number(msg.n));
+        break;
+      case "target":
+        err = g.setTarget(s, id, Number(msg.n));
         break;
       case "start":
         err = g.start(s, id, NOUNS);
