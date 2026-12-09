@@ -1,5 +1,5 @@
 /* Look from the "Hit 95" website design artifact: green felt, cream cards, amber accent. */
-@font-face { font-family: Kaph; src: url("/fonts/Kaph-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: Kaph; src: url("/fonts/Kaph-Regular.woff2") format("woff2"); font-display: swap; }
 :root {
   --felt: #17352e;
   --felt-dark: #12302a;

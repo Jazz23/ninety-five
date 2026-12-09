@@ -123,10 +123,16 @@ function Privacy() {
         </p>
         <h3 style={{ color: "var(--accent)" }}>Payments</h3>
         <p>Stripe handles all payments. We never see or store your card details. See Stripe's privacy policy for what it collects.</p>
+        <h3 style={{ color: "var(--accent)" }}>Ads</h3>
+        <p>
+          We show ads from Google AdSense. Google and its partners use cookies to serve ads based on your visits to this and
+          other sites. You can turn off personalized ads in <a href="https://myadcenter.google.com">Google's ad settings</a>;
+          see <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites that use its services</a>.
+        </p>
         <h3 style={{ color: "var(--accent)" }}>Hosting</h3>
         <p>The site runs on Cloudflare, which may log basic request data (such as IP address) to operate and protect the service.</p>
         <h3 style={{ color: "var(--accent)" }}>What we don't do</h3>
-        <p>We don't sell your data or use tracking cookies.</p>
+        <p>We don't sell your data.</p>
         <h3 style={{ color: "var(--accent)" }}>Contact</h3>
         <p>
           Questions or deletion requests: <a href="mailto:geohuntradmin@gmail.com">geohuntradmin@gmail.com</a>
@@ -136,12 +142,19 @@ function Privacy() {
   );
 }
 
+/* ---------- Rewarded ads (Google's Ad Placement API, script tag in index.html) ---------- */
+
+const pushAd = (o: object) => ((window as { adsbygoogle?: object[] }).adsbygoogle ??= []).push(o);
+const adsReady = new Promise<void>((onReady) => pushAd({ preloadAdBreaks: "on", onReady }));
+
 /* ---------- Landing (from the design artifact) ---------- */
 
 function Landing() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [showAd, setShowAd] = useState<(() => void) | null>(null);
+  // shortcut: client-side gate, and no ad (blocker, no fill) means no gate; Google has no server check for web rewarded ads
   const create = async () => {
     setBusy(true);
     setErr("");
@@ -154,6 +167,25 @@ function Landing() {
       setBusy(false);
     }
   };
+  const offerAd = () =>
+    pushAd({
+      type: "reward",
+      name: "create-room",
+      beforeReward: (show: () => void) => setShowAd(() => show),
+      adDismissed: () => setErr("Watch the whole ad to create a room."),
+      adViewed: create,
+      adBreakDone: ({ breakStatus }: { breakStatus: string }) => {
+        setShowAd(null);
+        if (breakStatus === "dismissed") offerAd();
+      },
+    });
+  useEffect(() => {
+    let mounted = true;
+    adsReady.then(() => mounted && offerAd());
+    return () => {
+      mounted = false;
+    };
+  }, []);
   const tip = async () => {
     setErr("");
     try {
@@ -177,7 +209,7 @@ function Landing() {
   return (
     <main>
       <section className="wrap hero" id="top">
-        <div className="stack" style={{ gap: 22 }}>
+        <div className="stack" style={{ gap: 22, textAlign: "center" }}>
           <h1>
             Can you
             <br />
@@ -195,8 +227,8 @@ function Landing() {
             <button className="btn">Join</button>
           </div>
           <label htmlFor="new">Don’t have a code?</label>
-          <button id="new" type="button" className="btn" onClick={create} disabled={busy}>
-            {busy ? "Creating…" : "Create a room"}
+          <button id="new" type="button" className="btn" onClick={showAd ?? create} disabled={busy}>
+            {busy ? "Creating…" : showAd ? "Watch an ad to create a room" : "Create a room"}
           </button>
           {err && <p role="alert" style={{ color: "var(--bad)" }}>{err}</p>}
           {new URLSearchParams(location.search).get("tip") === "thanks" && <p role="status">Thanks for the tip!</p>}
@@ -240,7 +272,7 @@ function Landing() {
 function HowSteps() {
   return (
     <div className="steps">
-      <Step n={1} title="Pick a word!">The devious Dealer is given 3 words, then picks their favorite!</Step>
+      <Step n={1} title="Pick a word!">The devious Dealer is given 3 words and picks their favorite!</Step>
       <Step n={2} title="Clue time!">
         The Dealer gives clues to their word. Clue Time ends once the Dealer gives a clue that hits a score of 95% or more
         OR the Dealer runs out of clues - they only have 10! If the Dealer runs out, they lose and each player gets a point!
