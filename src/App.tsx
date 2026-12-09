@@ -11,6 +11,8 @@ const token = () => {
   return t;
 };
 
+const SITE = "https://hit-ninety-five.com"; // also in public/robots.txt and sitemap.xml
+
 function go(path: string) {
   history.pushState(null, "", path);
   dispatchEvent(new PopStateEvent("popstate"));
@@ -34,6 +36,9 @@ export default function App() {
   return (
     <>
       <Header inGame={!!code} />
+      {code || path === "/signin"
+        ? <meta name="robots" content="noindex" />
+        : <link rel="canonical" href={`${SITE}${path === "/privacy" ? "/privacy" : "/"}`} />}
       {code ? <RoomGate code={code} /> : path === "/signin" ? <SignIn /> : path === "/privacy" ? <Privacy /> : <Landing />}
       {!code && <footer className="foot"><a href="/privacy">Privacy policy</a></footer>}
     </>

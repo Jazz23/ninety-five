@@ -1,4 +1,4 @@
-[HIT 95](https://ninety-five.justinfrauenhofer.workers.dev/)
+[HIT 95](https://hit-ninety-five.com/)
 
 # **CAN YOU HIT 95?**
 
