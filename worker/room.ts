@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import nounsText from "../NOUNS.txt?raw";
-import { judgeGuesses, scoreClue } from "./ai.ts";
+import { isNoun, judgeGuesses, scoreClue } from "./ai.ts";
 import * as g from "./game.ts";
 
 const NOUNS = g.parseNouns(nounsText);
@@ -91,7 +91,7 @@ export class Room extends DurableObject<Env> {
         err = await this.clue(id, word);
         break;
       case "guess":
-        err = g.guess(s, id, word);
+        err = await this.guess(id, word);
         break;
       case "next":
         if (id !== g.host(s)?.id) err = "Only the dealer can start the next round.";
@@ -128,10 +128,9 @@ export class Room extends DurableObject<Env> {
     s.busy = true;
     this.broadcast();
     try {
-      const r = await scoreClue(this.env, g.norm(word), g.host(s)!.hidden!);
+      const score = await scoreClue(this.env, g.norm(word), g.host(s)!.hidden!);
       if (this.where() !== at) return null; // turn was skipped meanwhile
-      if (!r.noun) return `"${word.trim()}" isn't a noun. Try another clue.`;
-      g.addClue(s, word, r.score);
+      g.addClue(s, word, score);
       return null;
     } catch (e) {
       console.error("clue scoring failed", e);
@@ -139,6 +138,23 @@ export class Room extends DurableObject<Env> {
     } finally {
       s.busy = false;
     }
+  }
+
+  /** Locks in a guess if it's a noun. Returns an error for the guesser. */
+  private async guess(id: string, word: string): Promise<string | null> {
+    const s = this.s!;
+    const err = g.checkGuess(s, id, word);
+    if (err) return err;
+    const at = this.where();
+    if (!g.sameWord(word, g.host(s)!.hidden!)) {
+      try {
+        if (!(await isNoun(this.env, g.norm(word)))) return `"${word.trim()}" isn't a noun. Try another guess.`;
+      } catch (e) {
+        console.error("guess noun check failed, accepting guess", e);
+      }
+    }
+    if (this.where() !== at) return null; // turn was skipped meanwhile
+    return g.guess(s, id, word);
   }
 
   /** Judges guesses once every connected guesser is in. Exact matches skip Jev. */

@@ -99,8 +99,7 @@ function SignIn() {
         <p>Optional. Every game works without an account.</p>
         {failed && <p role="alert" style={{ color: "var(--bad)" }}>Google sign-in didn’t finish. Try again?</p>}
         <a className="btn" href="/auth/google" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Continue with Google</a>
-        <button type="button" className="btn small" onClick={() => go("/")}>Skip, just play</button>
-        <a href="/privacy" onClick={(e) => (e.preventDefault(), go("/privacy"))}>Privacy policy</a>
+        <button type="button" className="btn small" onClick={() => go("/")}>Back home</button>
       </div>
     </main>
   );
@@ -210,7 +209,7 @@ function Landing() {
     if (res?.ok) go(`/r/${c}`);
     else setErr(res?.status === 404 ? `Room ${c} does not exist.` : "Couldn't reach the server. Try again?");
   };
-  const demo: [string, number][] = [["ocean", 87], ["river", 58], ["rain", 79], ["thirst", 71], ["liquid", 97]];
+  const demo: [string, number][] = [["sky", 62], ["animal", 49], ["cold", 77], ["ocean", 94], ["liquid", 99]];
   return (
     <main>
       <section className="wrap hero" id="top">
@@ -256,13 +255,13 @@ function Landing() {
             <span>Example Dealer</span>
             <span>5/10 clues</span>
           </div>
-          <div className="row" style={{ gap: 12 }}>
+          <div className="clues">
             <div className="secret"><b>Water</b><span>Hidden word</span></div>
           </div>
           <ol className="clues">
             {demo.map(([w, s]) => <ClueCard key={w} clue={{ word: w, score: s }} />)}
           </ol>
-          <HitBanner word="Liquid" score={97} />
+          <HitBanner word="Liquid" score={99} />
         </div>
       </section>
 
@@ -287,7 +286,7 @@ function HowSteps() {
         but if nobody guesses right, the Dealer gets a point AND goes back to Clue Time!
       </Step>
       <Step n={4} title="Switcheroo!">
-        Once the Dealer’s turn ends, a new Dealer is chosen. Have fun!
+        Once the Dealer’s turn ends, a new Dealer is chosen. Have fun and trick your friends!
       </Step>
     </div>
   );
@@ -312,7 +311,7 @@ function ScoreSheet() {
 
 function HitBanner({ word, score, prompt = true }: { word: string; score: number; prompt?: boolean }) {
   return (
-    <div className="banner big" role="status" style={{ flexDirection: "column", textAlign: "center", gap: 2, background: "none", padding: 0, color: "var(--accent)" }}>
+    <div className="banner big" role="status" style={{ flexDirection: "column", alignItems: "flex-start", gap: 2, background: "none", padding: 0, color: "var(--accent)" }}>
       <span style={{ fontSize: "1.5em", lineHeight: 1.05 }}>{word} hit {score}%!</span>
       {prompt && <span style={{ fontSize: "0.8em", letterSpacing: "0.08em" }}>Write your guess!</span>}
     </div>
@@ -534,7 +533,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
         {isCreator ? (
           <button className="btn" disabled={v.players.length < 2} onClick={() => send({ t: "start" })}>Start game</button>
         ) : (
-          <p className="muted">Waiting for {nameOf(v, v.creatorId)} to start…</p>
+          <p className="muted dots">Waiting for {nameOf(v, v.creatorId)} to start</p>
         )}
         <button className="btn small" onClick={() => (send({ t: "leave" }), go("/"))}>Leave</button>
       </div>
@@ -599,14 +598,12 @@ function Table({ v, send }: { v: View; send: Send }) {
           <span>{isHost ? "You deal" : `${host.name} deals`}</span>
           <span>{round.clues.length}/{MAX_CLUES} clues</span>
         </div>
-        {isHost && (
-          <div className="row" style={{ gap: 12 }}>
-            <div className="secret">
-              <b>{host.hidden}</b>
-              <span>Hidden word</span>
-            </div>
+        <div className="clues">
+          <div className="secret" role="status">
+            <b>{host.hidden ?? "???"}</b>
+            <span>Hidden word</span>
           </div>
-        )}
+        </div>
         <ol className="clues" aria-label="Clues this round">
           {round.clues.map((c) => <ClueCard key={c.word} clue={c} />)}
           {v.phase === "clues" && v.busy && <li className="clue empty"><span className="muted dots">Scoring</span></li>}
@@ -615,22 +612,31 @@ function Table({ v, send }: { v: View; send: Send }) {
         {v.phase === "clues" && isHost && <ClueInput disabled={v.busy} send={send} />}
         {v.phase === "clues" && !isHost && <div className="banner big note">{v.busy ? <span className="dots">Scoring a clue</span> : <span className="dots">Waiting for {host.name}’s next clue</span>}</div>}
         {v.phase === "guessing" && last && (
-          <HitBanner word={last.word} score={last.score} prompt={!isHost} />
+          <HitBanner word={last.word} score={last.score} prompt={!isHost && !me.guessed} />
         )}
-        {v.phase === "guessing" && !isHost && <GuessInput key={v.rounds.length} done={me.guessed} busy={v.busy} send={send} />}
+        {v.phase === "guessing" && !isHost && (v.myGuess ? (
+          <div role="status">
+            <ul className="guesses">
+              <li>
+                <span className="who">You guessed</span>
+                <span className="what">{v.myGuess}</span>
+              </li>
+            </ul>
+          </div>
+        ) : (
+          <GuessInput key={v.rounds.length} busy={v.busy} send={send} />
+        ))}
         {v.phase === "guessing" && (isHost || me.guessed) && v.busy && <p className="muted dots">Checking guesses</p>}
 
         {v.phase === "roundEnd" && (
           <div className="stack" style={{ gap: 12 }}>
             {found && (
-              <div className="banner big" role="status" style={{ flexDirection: "column", textAlign: "center", background: "none", padding: "20px 0", color: "var(--accent)" }}>
-                <span>The word was</span>
-                <span style={{ fontSize: "1.6em", lineHeight: 1 }}>{host.hidden}!</span>
+              <div className="banner big" role="status" style={{ flexDirection: "column", alignItems: "flex-start", background: "none", padding: "20px 0", color: "var(--accent)" }}>
                 <Points v={v} ids={round.guesses.filter((g) => g.correct).map((g) => g.playerId)} pts={1} />
               </div>
             )}
             {!found && (
-              <div className="banner big" role="status" style={{ flexDirection: "column", textAlign: "center", background: "none", padding: "20px 0", color: "var(--accent)" }}>
+              <div className="banner big" role="status" style={{ flexDirection: "column", alignItems: "flex-start", background: "none", padding: "20px 0", color: "var(--accent)" }}>
                 {round.failed
                   ? (
                     <>
@@ -681,7 +687,7 @@ function Table({ v, send }: { v: View; send: Send }) {
 /** Who scored this round, e.g. "EVAN +1", in white under the yellow result. */
 function Points({ v, ids, pts }: { v: View; ids: string[]; pts: number }) {
   return (
-    <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "4px 24px", marginTop: 10, color: "var(--ink)" }}>
+    <span style={{ display: "flex", flexWrap: "wrap", gap: "4px 24px", marginTop: 10, color: "var(--ink)" }}>
       {ids.map((id) => (
         <span key={id}>{id === v.me ? "You" : nameOf(v, id)} +{pts}</span>
       ))}
@@ -715,13 +721,13 @@ function ClueInput({ disabled, send }: { disabled: boolean; send: Send }) {
       }}
     >
       <label htmlFor="clue" className="sr" style={{ position: "absolute", left: -9999 }}>Your clue</label>
-      <input id="clue" className="field" placeholder="A noun clue" maxLength={40} autoComplete="off" autoFocus value={w} onChange={(e) => setW(e.target.value)} />
+      <input id="clue" className="field" placeholder="Your clue" maxLength={40} autoComplete="off" autoFocus value={w} onChange={(e) => setW(e.target.value)} />
       <button className="btn" disabled={disabled}>Give clue</button>
     </form>
   );
 }
 
-function GuessInput({ done, busy, send }: { done: boolean; busy: boolean; send: Send }) {
+function GuessInput({ busy, send }: { busy: boolean; send: Send }) {
   const [w, setW] = useState("");
   return (
     <form
@@ -733,7 +739,7 @@ function GuessInput({ done, busy, send }: { done: boolean; busy: boolean; send: 
     >
       <label htmlFor="guess" style={{ position: "absolute", left: -9999 }}>Your guess</label>
       <input id="guess" className="field" placeholder="Your guess" maxLength={40} autoComplete="off" autoFocus value={w} onChange={(e) => setW(e.target.value)} disabled={busy} />
-      <button className="btn" disabled={busy}>{done ? "Change guess" : "Lock in guess"}</button>
+      <button className="btn" disabled={busy}>Lock in guess</button>
     </form>
   );
 }

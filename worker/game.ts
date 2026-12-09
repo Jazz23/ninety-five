@@ -206,12 +206,18 @@ export function addClue(s: State, clue: string, score: number): "guess" | "faile
   return "failed";
 }
 
-export function guess(s: State, id: string, text: string): string | null {
+export function checkGuess(s: State, id: string, text: string): string | null {
   if (s.phase !== "guessing" || s.busy) return "Not guessing now.";
   if (id === s.order[s.turn] || !player(s, id)) return "The dealer doesn't guess.";
   const g = norm(text);
   if (!g || g.length > 40) return "Enter a guess.";
-  s.pending[id] = g;
+  return null;
+}
+
+export function guess(s: State, id: string, text: string): string | null {
+  const err = checkGuess(s, id, text);
+  if (err) return err;
+  s.pending[id] = norm(text);
   return null;
 }
 
@@ -293,6 +299,7 @@ export function view(s: State, me: string, connected: Set<string>) {
     lap: s.lap,
     hostId: s.phase === "lobby" || s.phase === "over" ? null : hostId,
     rounds: s.rounds,
+    myGuess: s.pending[me] ?? null,
     players: s.players.map((p) => ({
       id: p.id,
       name: p.name,

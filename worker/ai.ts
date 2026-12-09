@@ -42,8 +42,8 @@ export async function jev(env: AiEnv, questions: string[]): Promise<number[]> {
   });
 }
 
-export const nounQuestion = (clue: string) =>
-  `Can "${clue}" be used as an English noun or noun phrase in at least one common sense? It counts if it names a thing, person, place, animal, substance, event, idea or quality, even when the same word is more often another part of speech: colors like "grey" or "red" (the color itself), "cold" (the illness or the temperature), "run" (a run). Multi-word names like "fire truck" count. ` +
+export const nounQuestion = (word: string) =>
+  `Can "${word}" be used as an English noun or noun phrase in at least one common sense? It counts if it names a thing, person, place, animal, substance, event, idea or quality, even when the same word is more often another part of speech: colors like "grey" or "red" (the color itself), "cold" (the illness or the temperature), "run" (a run). Multi-word names like "fire truck" count. ` +
   `It does not count if dictionaries list it only as a verb, adjective or adverb (like "eat", "happy" or "quickly"), or if it is a sentence, a made-up word or gibberish.`;
 
 export const similarityQuestion = (clue: string, hidden: string) =>
@@ -118,10 +118,15 @@ export function fitCalibration<T extends Rule>(rules: T[], margin = 0) {
   return { slope, gate, impossible, conflict };
 }
 
-/** Scores a clue: is it a noun, and how close (0–100) is it to the hidden word. */
+/** Scores a clue: how close (0–100) is it to the hidden word. */
 export async function scoreClue(env: AiEnv, clue: string, hidden: string) {
-  const [noun, assoc, perfect] = await jev(env, [nounQuestion(clue), similarityQuestion(clue, hidden), perfectQuestion(clue, hidden)]);
-  return { noun: noun >= 0.5, score: clueScore(assoc, perfect) };
+  const [assoc, perfect] = await jev(env, [similarityQuestion(clue, hidden), perfectQuestion(clue, hidden)]);
+  return clueScore(assoc, perfect);
+}
+
+export async function isNoun(env: AiEnv, word: string) {
+  const [p] = await jev(env, [nounQuestion(word)]);
+  return p >= 0.5;
 }
 
 export const guessQuestion = (guess: string, hidden: string) =>
