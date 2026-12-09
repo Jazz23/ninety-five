@@ -3,6 +3,10 @@
 // Runtime types generated with workerd@1.20261203.1 2026-12-03
 interface __BaseEnv_Env {
 	OPENROUTER_API_KEY: string;
+	STRIPE_SECRET_KEY: string;
+	GOOGLE_CLIENT_ID: string;
+	GOOGLE_CLIENT_SECRET: string;
+	SESSION_SECRET: string;
 	REVEAL_MODEL: string;
 	ROOM: DurableObjectNamespace<import("./worker/index").Room>;
 }
@@ -18,7 +22,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "OPENROUTER_API_KEY" | "REVEAL_MODEL">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "OPENROUTER_API_KEY" | "REVEAL_MODEL" | "STRIPE_SECRET_KEY" | "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET" | "SESSION_SECRET">> {}
 }
 declare module "*.txt" {
 	const value: string;

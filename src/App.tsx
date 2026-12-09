@@ -26,18 +26,29 @@ function usePath() {
   return path;
 }
 
+type User = { email: string } | null;
+
 export default function App() {
-  const code = usePath().match(/^\/r\/([A-Za-z0-9]{4})$/)?.[1]?.toUpperCase();
+  const path = usePath();
+  const code = path.match(/^\/r\/([A-Za-z0-9]{4})$/)?.[1]?.toUpperCase();
   return (
     <>
       <Header inGame={!!code} />
-      {code ? <RoomGate code={code} /> : <Landing />}
+      {code ? <RoomGate code={code} /> : path === "/signin" ? <SignIn /> : path === "/privacy" ? <Privacy /> : <Landing />}
     </>
   );
 }
 
 function Header({ inGame }: { inGame: boolean }) {
   const help = useRef<HTMLDialogElement>(null);
+  const [user, setUser] = useState<User>(null);
+  useEffect(() => {
+    fetch("/api/me").then((r) => (r.ok ? r.json() : null)).then(setUser, () => {});
+  }, []);
+  const signOut = async () => {
+    await fetch("/auth/signout", { method: "POST" });
+    setUser(null);
+  };
   return (
     <header className="wrap top">
       <a className="brand" href="/" onClick={(e) => (e.preventDefault(), go("/"))}>
@@ -49,6 +60,14 @@ function Header({ inGame }: { inGame: boolean }) {
           <button type="button" className="linkish" onClick={() => help.current?.showModal()}>How to play</button>
         ) : (
           <a href="/#how">How to play</a>
+        )}
+        {user ? (
+          <>
+            <span>{user.email}</span>
+            <button type="button" className="linkish" onClick={signOut}>Sign out</button>
+          </>
+        ) : (
+          !inGame && <a href="/signin" onClick={(e) => (e.preventDefault(), go("/signin"))}>Sign in</a>
         )}
       </nav>
       {inGame && (
@@ -62,6 +81,59 @@ function Header({ inGame }: { inGame: boolean }) {
         </dialog>
       )}
     </header>
+  );
+}
+
+/* ---------- Sign in (optional; the game never requires it) ---------- */
+
+function SignIn() {
+  const failed = new URLSearchParams(location.search).has("error");
+  return (
+    <main className="wrap">
+      <div className="panel stack" style={{ gap: 16, maxWidth: 420, margin: "0 auto" }}>
+        <h2>Sign in</h2>
+        <p>Optional. Every game works without an account.</p>
+        {failed && <p role="alert" style={{ color: "var(--bad)" }}>Google sign-in didn’t finish. Try again?</p>}
+        <a className="btn" href="/auth/google" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Continue with Google</a>
+        <button type="button" className="btn small" onClick={() => go("/")}>Skip, just play</button>
+        <a href="/privacy" onClick={(e) => (e.preventDefault(), go("/privacy"))}>Privacy policy</a>
+      </div>
+    </main>
+  );
+}
+
+/* ---------- Privacy policy (linked from Google's consent screen) ---------- */
+
+function Privacy() {
+  return (
+    <main className="wrap">
+      <article className="panel stack" style={{ gap: 14, maxWidth: 720, margin: "0 auto" }}>
+        <h2>Privacy policy</h2>
+        <p>Last updated December 9, 2026.</p>
+        <h3>Signing in (optional)</h3>
+        <p>
+          You can play Hit 95 without an account. If you sign in with Google, we receive only your Google account ID and email
+          address. We keep them in a signed cookie in your browser for up to 30 days, or until you sign out. We don't get your
+          name, photo, contacts or anything else from Google.
+        </p>
+        <h3>Playing a game</h3>
+        <p>
+          The name you enter, the words you pick, and the clues and guesses you send are stored with the game room so everyone
+          in the room can see them. Clues and guesses are sent to OpenRouter, an AI service, to be scored. A random ID kept in
+          your browser's local storage lets you rejoin a room.
+        </p>
+        <h3>Payments</h3>
+        <p>Stripe handles all payments. We never see or store your card details. See Stripe's privacy policy for what it collects.</p>
+        <h3>Hosting</h3>
+        <p>The site runs on Cloudflare, which may log basic request data (such as IP address) to operate and protect the service.</p>
+        <h3>What we don't do</h3>
+        <p>We don't sell your data, show ads, or use tracking cookies.</p>
+        <h3>Contact</h3>
+        <p>
+          Questions or deletion requests: <a href="mailto:geohuntradmin@gmail.com">geohuntradmin@gmail.com</a>
+        </p>
+      </article>
+    </main>
   );
 }
 
@@ -81,6 +153,16 @@ function Landing() {
     } catch (e) {
       setErr(`Couldn't start a room: ${(e as Error).message}`);
       setBusy(false);
+    }
+  };
+  const tip = async () => {
+    setErr("");
+    try {
+      const res = await fetch("/api/checkout", { method: "POST" });
+      if (!res.ok) throw new Error(await res.text());
+      location.href = (await res.json()).url;
+    } catch (e) {
+      setErr(`Couldn't open checkout: ${(e as Error).message}`);
     }
   };
   const join = (e: FormEvent) => {
@@ -113,6 +195,8 @@ function Landing() {
               {busy ? "Starting…" : "Start a new game"}
             </button>
             {err && <p role="alert" style={{ color: "var(--bad)" }}>{err}</p>}
+            {new URLSearchParams(location.search).get("tip") === "thanks" && <p role="status">Thanks for the tip!</p>}
+            <button type="button" className="btn small" onClick={tip}>Tip $5</button>
           </form>
         </div>
         <div className="panel" aria-label="Example round">
