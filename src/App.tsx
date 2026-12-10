@@ -187,15 +187,30 @@ function Landing() {
       mounted = false;
     };
   }, []);
+  const c = code.toUpperCase();
+  // The last code the server didn't say was missing. An unreachable server counts, so joining can report it.
+  const [joinable, setJoinable] = useState("");
+  useEffect(() => {
+    setErr("");
+    setJoinable("");
+    if (!/^[A-Z0-9]{4}$/.test(c)) return;
+    let stale = false;
+    fetch(`/api/rooms/${c}`).catch(() => null).then((res) => {
+      if (stale) return;
+      if (res?.status === 404) setErr(`Room ${c} does not exist.`);
+      else setJoinable(c);
+    });
+    return () => {
+      stale = true;
+    };
+  }, [c]);
   const join = async (e: FormEvent) => {
     e.preventDefault();
-    const c = code.toUpperCase();
     setErr("");
     const res = await fetch(`/api/rooms/${c}`).catch(() => null);
     if (res?.ok) go(`/r/${c}`);
     else setErr(res?.status === 404 ? `Room ${c} does not exist.` : "Couldn't reach the server. Try again?");
   };
-  const demo: [string, number][] = [["sky", 62], ["animal", 49], ["cold", 77], ["ocean", 94], ["liquid", 99]];
   return (
     <main>
       <section className="wrap hero" id="top">
@@ -214,7 +229,7 @@ function Landing() {
           <label htmlFor="code">Have a room code?</label>
           <div className="row">
             <input id="code" className="field code" placeholder="KQ7P" autoComplete="off" maxLength={4} value={code} onChange={(e) => setCode(e.target.value)} />
-            <button className="btn" disabled={!/^[A-Za-z0-9]{4}$/.test(code)}>Join</button>
+            <button className="btn" disabled={!c || joinable !== c}>Join</button>
           </div>
           <label htmlFor="new">Don’t have a code?</label>
           <button id="new" type="button" className="btn" onClick={showAd ?? create} disabled={busy}>
@@ -232,21 +247,6 @@ function Landing() {
           <HowSteps />
         </div>
       </section>
-
-      <section className="wrap" style={{ paddingBottom: "var(--section-gap)" }}>
-        <div className="panel" aria-label="Example round">
-          <div className="panel-head">
-            <span>Example Dealer</span>
-            <span>5/10 clues</span>
-          </div>
-          <div className="secret"><b>Water</b><span>Hidden word</span></div>
-          <ol className="clues">
-            {demo.map(([w, s]) => <ClueCard key={w} clue={{ word: w, score: s }} />)}
-          </ol>
-          <HitBanner word="Liquid" score={99} />
-        </div>
-      </section>
-
     </main>
   );
 }
@@ -254,26 +254,20 @@ function Landing() {
 function HowSteps() {
   return (
     <div className="steps">
-      <Step n={1} title="Pick a word!">The devious Dealer is given 3 words and picks their favorite!</Step>
-      <Step n={2} title="Clue time!">
-        The Dealer gives clues to their word. Clue Time ends once the Dealer gives a clue that hits a score of 95% or more
-        OR the Dealer runs out of clues - they only have 10! If the Dealer runs out, they lose and each player gets a point!
+      <Step title="1: Dealer time!">The Dealer is chosen! The Dealer is given 3 words and gets to pick their favorite!</Step>
+      <Step title="2: Clue time!">
+        The Dealer gives clues to their word. Clue Time ends once the Dealer gives a clue that hits 95% or more OR the
+        Dealer runs out of clues - they only have 10! If the Dealer runs out, they lose and each player gets a point!
       </Step>
-      <Step n={3} title="Guess time!">
-        If the Dealer hits 95% or more, the players have to guess the Dealer’s word. Whoever guesses right gets a point,
-        but if nobody guesses right, the Dealer wins AND goes back to Clue Time!
+      <Step title="3: Guess time!">
+        If the Dealer hits 95% or more, the players have to guess the Dealer’s word. Whoever guesses right gets a point and
+        the Dealer’s turn ends. But if nobody guesses right, the Dealer wins AND goes back to Clue Time!
       </Step>
-      <Step n={4} title="Switcheroo!">
-        Once the Dealer’s turn ends, a new Dealer is chosen. Have fun and trick your friends!
+      <Step title="Dealer bonus?">
+        If nobody guesses the Dealer’s word, the Dealer’s bonus increases. If the players fail once, the Dealer gets 1
+        point. If they fail twice, the Dealer gets 2 points. If they fail 3 times, the Dealer gets 3 points and the
+        Dealer’s turn ends.
       </Step>
-      <div className="card bonus">
-        <h3>Dealer Bonus?</h3>
-        <p>
-          If all players incorrectly guess the Dealer’s word, the Dealer’s bonus increases. If the players fail once, the
-          Dealer gets 1 point. If they fail twice, the Dealer gets 2 points. If they fail 3 times in a row, the Dealer gets
-          3 points, the word is revealed, and the Dealer’s turn ends.
-        </p>
-      </div>
     </div>
   );
 }
@@ -287,10 +281,10 @@ function HitBanner({ word, score, prompt = true }: { word: string; score: number
   );
 }
 
-function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+function Step({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="card">
-      <h3>{n}: {title}</h3>
+      <h3>{title}</h3>
       <p>{children}</p>
     </div>
   );
@@ -646,7 +640,7 @@ function Table({ v, send }: { v: View; send: Send }) {
           <div className="stack">
             {past.map((r, i) => ({ r, n: i + 1 })).reverse().map(({ r, n }) => (
               <div key={n} className="stack" style={{ gap: 10 }}>
-                <p className="eyebrow" style={{ fontSize: 12 }}>Try {n}</p>
+                <p className="eyebrow" style={{ fontFamily: "var(--display)", fontWeight: 400 }}>Try {n}</p>
                 <ol className="clues">{r.clues.map((c) => <ClueCard key={c.word} clue={c} />)}</ol>
                 <Guesses v={v} round={r} />
               </div>
@@ -725,6 +719,7 @@ function Over({ v, send }: { v: View; send: Send }) {
   const names = v.winners.map((id) => nameOf(v, id));
   return (
     <section className="stack" style={{ gap: 24 }}>
+      <Confetti />
       <h2 style={{ fontSize: "clamp(36px, 6vw, 64px)", color: "var(--accent)", textAlign: "center" }}>{names.join(" & ")} {names.length > 1 ? "tie!" : "wins!"}</h2>
       <div className="sheet" style={{ transform: "none" }}>
         <table>
@@ -741,5 +736,42 @@ function Over({ v, send }: { v: View; send: Send }) {
         <button className="btn" onClick={() => go("/")}>Back home</button>
       </div>
     </section>
+  );
+}
+
+const CONFETTI_COLORS = ["#f2b33d", "#f28b6b", "#5ec2a0", "#6fa8ff", "#e58bd0", "#efdfbf"];
+
+/** Falling confetti that pops when pressed. The layer ignores the pointer, so buttons under it work as usual. */
+function Confetti() {
+  const layer = useRef<HTMLDivElement>(null);
+  const [pieces] = useState(() =>
+    Array.from({ length: 30 }, (_, i) => ({
+      left: `${Math.random() * 100}%`,
+      background: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+      fall: `${9 + Math.random() * 6}s`,
+      delay: `${Math.random() * 10}s`,
+    })),
+  );
+  useEffect(() => {
+    const press = (e: PointerEvent) => {
+      if ((e.target as Element).closest("a, button, dialog")) return;
+      for (const el of layer.current!.children) {
+        const r = el.firstElementChild!.getBoundingClientRect();
+        // up to 10px off still counts: the pieces are small and moving
+        if (e.clientX > r.left - 10 && e.clientX < r.right + 10 && e.clientY > r.top - 10 && e.clientY < r.bottom + 10) el.classList.add("popped");
+      }
+    };
+    addEventListener("pointerdown", press);
+    return () => removeEventListener("pointerdown", press);
+  }, []);
+  return (
+    <div className="confetti" ref={layer} aria-hidden="true">
+      {pieces.map((p, i) => (
+        // a popped piece comes back on its next fall
+        <span key={i} style={{ left: p.left, animationDuration: p.fall, animationDelay: p.delay }} onAnimationIteration={(e) => e.target === e.currentTarget && e.currentTarget.classList.remove("popped")}>
+          <i style={{ background: p.background }} />
+        </span>
+      ))}
+    </div>
   );
 }
