@@ -1,4 +1,4 @@
-// AI calls through OpenRouter: Jev (TypeSafe's decisions model) scores clues and checks guesses are nouns.
+// AI calls through OpenRouter: Jev (TypeSafe's decisions model) scores clues and checks guesses.
 
 import { GATE, SLOPE } from "./calibration.ts";
 
@@ -143,6 +143,17 @@ export async function scoreClue(env: AiEnv, clue: string, hidden: string, used: 
   if (ps.slice(0, repeats.length).some((p) => p >= 0.5)) return "repeat";
   if (oneThing < 0.5) return "phrase";
   return clueScore(assoc, perfect);
+}
+
+export const longerNameQuestion = (guess: string, hidden: string) =>
+  `In a word-guessing game the hidden word is "${hidden}" and a player guessed "${guess}", which contains it. Is "${guess}" just a longer everyday name for the same thing as "${hidden}", ` +
+  `like "bathtub" for "bath" or "telephone" for "phone"? ` +
+  `It does not count if it is only one particular kind of it ("cheeseburger" for "burger"), a different thing ("bathroom" for "bath", "carpet" for "car"), or a word that only happens to contain the letters ("million" for "lion").`;
+
+/** Which of these guesses (playerId → guess) are just longer names for the hidden word. */
+export async function longerNames(env: AiEnv, hidden: string, guesses: [string, string][]) {
+  const ps = await jev(env, guesses.map(([, guess]) => longerNameQuestion(guess, hidden)));
+  return new Set(guesses.filter((_, i) => ps[i] >= 0.5).map(([id]) => id));
 }
 
 export async function isNoun(env: AiEnv, word: string) {

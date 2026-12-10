@@ -1,0 +1,144 @@
+// Sound effects, synthesized with Web Audio except for the button pop.
+import popUrl from "./pop.wav"; // a mouth pop: CC0, trimmed from https://freesound.org/s/258269
+import type { View } from "../worker/game";
+
+/** One note: pitch (Hz), start and length (seconds), and optionally a pitch to slide to, a wave shape and a loudness. */
+type Note = { f: number; at?: number; len: number; to?: number; type?: OscillatorType; vol?: number };
+
+/** Evenly spaced notes. */
+const run = (freqs: number[], gap: number, len: number, type?: OscillatorType): Note[] =>
+  freqs.map((f, i) => ({ f, at: i * gap, len, type }));
+
+const SOUNDS = {
+  type: [{ f: 900, len: 0.025, type: "triangle", vol: 0.25 }],
+  join: run([440, 660], 0.09, 0.14),
+  leave: run([520, 350], 0.09, 0.14),
+  deal: run([392, 523, 659], 0.07, 0.12, "triangle"),
+  scoring: [{ f: 300, to: 380, len: 0.12, vol: 0.5 }],
+  guess: run([600, 800], 0.06, 0.08, "triangle"),
+  hit: run([523, 659, 784, 1047, 784, 1047], 0.09, 0.16, "square").map((n) => ({ ...n, vol: 0.4 })),
+  win: run([523, 659, 784, 1047], 0.11, 0.25, "triangle"),
+  lose: run([392, 349, 294], 0.16, 0.24, "triangle"),
+  fanfare: [...run([523, 523, 523, 698, 880], 0.13, 0.18, "triangle"), ...[698, 880, 1047].map((f): Note => ({ f, at: 0.68, len: 0.8, type: "triangle" }))],
+  error: run([180, 140], 0.11, 0.12, "sawtooth"),
+  pop: [{ f: 900, to: 120, len: 0.12 }, ...run([1300, 1700, 1500], 0.035, 0.05, "triangle")],
+} satisfies Record<string, Note[]>;
+
+let ac: AudioContext | undefined;
+// Read fresh each time, so muting also covers the game's other open tabs.
+export const muted = () => localStorage.getItem("nf-mute") === "1";
+export function setMuted(m: boolean) {
+  localStorage.setItem("nf-mute", m ? "1" : "0");
+  if (!m) return;
+  ac?.close().catch(() => {}); // cuts off anything still playing
+  ac = undefined;
+}
+
+/** The audio output, or null if sound is off or not allowed yet. */
+function audio() {
+  // Browsers block sound until the first click; without this, earlier sounds would pile up and all play then.
+  if (muted() || !navigator.userActivation?.hasBeenActive) return null;
+  ac ??= new AudioContext();
+  if (ac.state !== "running") ac.resume().catch(() => {});
+  return ac;
+}
+
+const popFile = fetch(popUrl).then((r) => r.arrayBuffer());
+popFile.catch(() => {}); // a failed download only means silent buttons
+let popClip: Promise<AudioBuffer> | undefined;
+
+/** The pop for buttons and links. A `rate` below 1 pitches it down. */
+async function bubble(rate: number) {
+  const ac = audio();
+  if (!ac) return;
+  popClip ??= popFile.then((file) => ac.decodeAudioData(file));
+  const buffer = await popClip;
+  const gain = new GainNode(ac, { gain: 0.15 });
+  const clip = new AudioBufferSourceNode(ac, { buffer, playbackRate: rate });
+  clip.connect(gain).connect(ac.destination);
+  clip.start();
+}
+
+/** A card sliding across the table: a short burst of noise swept upward. */
+function swish() {
+  const ac = audio();
+  if (!ac) return;
+  const len = 0.25;
+  const buffer = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const t = ac.currentTime;
+  const noise = new AudioBufferSourceNode(ac, { buffer });
+  const filter = new BiquadFilterNode(ac, { type: "bandpass", Q: 1.2 });
+  filter.frequency.setValueAtTime(700, t);
+  filter.frequency.exponentialRampToValueAtTime(3500, t + len);
+  const gain = ac.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.25, t + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  noise.connect(filter).connect(gain).connect(ac.destination);
+  noise.start(t);
+}
+
+function playNotes(notes: Note[]) {
+  const ac = audio();
+  if (!ac) return;
+  for (const { f, at = 0, len, to = f, type = "sine", vol = 1 } of notes) {
+    const t = ac.currentTime + at;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + len);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.12 * vol, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(t);
+    osc.stop(t + len);
+  }
+}
+
+export const play = (name: keyof typeof SOUNDS) => playNotes(SOUNDS[name]);
+
+/** Plays whatever changed between two room states. */
+export function playChange(was: View, now: View) {
+  const round = now.rounds[now.rounds.length - 1];
+  if (now.phase !== was.phase) {
+    if (now.phase === "guessing") return play("hit");
+    if (now.phase === "over") return play("fanfare");
+    if (now.phase !== "roundEnd") return play("deal");
+    const found = round.guesses.some((g) => g.correct);
+    const dealer = now.me === now.hostId;
+    const good = round.failed ? !dealer : found ? round.guesses.some((g) => g.correct && g.playerId === now.me) : dealer;
+    return play(good ? "win" : "lose");
+  }
+  if (now.turn !== was.turn || now.lap !== was.lap) return play("deal"); // a skipped turn
+  const here = (v: View) => v.players.filter((p) => p.connected).length;
+  if (here(now) !== here(was)) play(here(now) > here(was) ? "join" : "leave");
+  const guesses = (v: View) => v.players.filter((p) => p.guessed).length;
+  if (guesses(now) > guesses(was)) play("guess");
+  const clues = (v: View) => v.rounds[v.rounds.length - 1]?.clues ?? [];
+  if (clues(now).length > clues(was).length) {
+    // the higher the score, the higher the slide
+    playNotes([{ f: 220, to: 220 + clues(now).at(-1)!.score * 7, len: 0.35, type: "triangle" }]);
+  } else if (now.busy && !was.busy) play("scoring");
+}
+
+// Every button and link pops (X buttons a little lower), and every text box ticks.
+document.addEventListener("click", (e) => {
+  const pressed = (e.target as Element).closest("a, button, summary");
+  if (pressed) bubble(pressed.matches(".help-x") ? 0.8 : 1).catch(() => {});
+});
+document.addEventListener("input", () => play("type"));
+
+// Cards swish as they slide in (the slide-in animation in index.css); several at once make one swish.
+let swished = -Infinity;
+document.addEventListener("animationstart", (e) => {
+  if (e.animationName !== "slide-in" || e.timeStamp - swished < 100) return;
+  swished = e.timeStamp;
+  swish();
+});
+
+// In development, editing this file would leave the old copy's listeners playing alongside the new ones.
+import.meta.hot?.dispose(() => location.reload());

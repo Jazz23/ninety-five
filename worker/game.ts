@@ -47,6 +47,7 @@ export interface State {
   busy: boolean; // an AI call is in flight
   laps: number; // times around the table, set by the creator
   lap: number; // current lap, 1-based
+  kicked?: string[]; // player ids who may not rejoin; missing in rooms saved before kicking existed
   deck: string[]; // undealt nouns; each lap deals fresh words from it
 }
 
@@ -61,8 +62,10 @@ export const singular = (s: string) => {
   if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
   return w;
 };
-/** A guess must be the hidden word itself; only case, spaces, hyphens and apostrophes are forgiven. */
+/** The guess is the hidden word itself; only case, spaces, hyphens and apostrophes are forgiven. */
 export const exactGuess = (a: string, b: string) => squash(a) === squash(b);
+/** A guess with the hidden word inside it, which may be a longer name for it (bathtub for bath). Plurals don't count. */
+export const mayBeLongerName = (guess: string, hidden: string) => squash(guess).includes(squash(hidden)) && !sameWord(guess, hidden);
 export const sameWord = (a: string, b: string) => singular(a) === singular(b);
 
 export function newState(code: string, creatorId: string): State {
@@ -85,6 +88,7 @@ function shuffle<T>(xs: T[], rng: Rng): T[] {
 /** Returns an error message, or null on success. */
 export function join(s: State, id: string, name: string): string | null {
   if (player(s, id)) return null; // reconnect
+  if (s.kicked?.includes(id)) return "You were kicked from this room.";
   if (s.phase !== "lobby") return "This game has already started.";
   if (s.players.length >= MAX_PLAYERS) return "This room is full.";
   const clean = name.trim().slice(0, 20);
@@ -115,6 +119,17 @@ export function leaveLobby(s: State, id: string) {
   if (s.phase !== "lobby") return;
   s.players = s.players.filter((p) => p.id !== id);
   if (s.creatorId === id && s.players[0]) s.creatorId = s.players[0].id;
+}
+
+/** The creator removes someone from the lobby for good. */
+export function kick(s: State, by: string, id: string): string | null {
+  if (by !== s.creatorId) return "Only the room creator can kick players.";
+  if (s.phase !== "lobby") return "Players can only be kicked in the lobby.";
+  if (id === by) return "You can't kick yourself.";
+  if (!player(s, id)) return "That player isn't in this room.";
+  leaveLobby(s, id);
+  (s.kicked ??= []).push(id);
+  return null;
 }
 
 export function setLaps(s: State, by: string, laps: number): string | null {
@@ -182,6 +197,12 @@ export function checkClue(s: State, by: string, clue: string): string | null {
   return badClue(clue, h.hidden!, s.rounds);
 }
 
+/** True if one clue is just the other with words added ("musketeers" and "three musketeers"). */
+export function addsWords(a: string, b: string) {
+  const [short, long] = [a, b].map((x) => norm(x).split(/[ -]+/).filter(Boolean).map(singular)).sort((x, y) => x.length - y.length);
+  return short.every((w) => long.includes(w));
+}
+
 /** Every clue given so far this turn, across its rounds. */
 export const usedClues = (rounds: Round[]) => rounds.flatMap((r) => r.clues.map((x) => x.word));
 
@@ -193,6 +214,7 @@ export function badClue(clue: string, hidden: string, rounds: Round[]): string |
   if (squash(c).includes(squash(hidden)) || singular(c).includes(singular(hidden)))
     return "A clue can't contain your hidden word.";
   if (usedClues(rounds).some((u) => sameWord(u, c))) return "That clue was already used this turn.";
+  if (usedClues(rounds).some((u) => addsWords(u, c))) return "That's too close to a clue you already gave.";
   return null;
 }
 

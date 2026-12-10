@@ -12,7 +12,7 @@ bun dev
 
 | Variable | What |
 | :-- | :-- |
-| `OPENROUTER_API_KEY` | OpenRouter key. Used for Jev (`typesafe/jev-1.14`), which scores clues and checks guesses are nouns. |
+| `OPENROUTER_API_KEY` | OpenRouter key. Used for Jev (`typesafe/jev-1.14`), which scores clues and checks guesses. |
 
 Words are dealt from `NOUNS.txt` (one per line, `#` comments allowed).
 

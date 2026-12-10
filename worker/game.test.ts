@@ -215,6 +215,24 @@ describe("words", () => {
     expect(g.exactGuess(" Fire-Truck", "fire truck")).toBe(true);
     expect(g.exactGuess("stench", "funk")).toBe(false);
     expect(g.exactGuess("apples", "apple")).toBe(false);
+    expect(g.mayBeLongerName("bathtub", "bath")).toBe(true);
+    expect(g.mayBeLongerName("apples", "apple")).toBe(false);
+    expect(g.mayBeLongerName("stench", "funk")).toBe(false);
+  });
+  test("only the creator can kick, and the kicked can't rejoin", () => {
+    const s = g.newState("ABCD", "a");
+    g.join(s, "a", "Ann");
+    g.join(s, "b", "Bob");
+    expect(g.kick(s, "b", "a")).not.toBeNull();
+    expect(g.kick(s, "a", "a")).not.toBeNull();
+    expect(g.kick(s, "a", "b")).toBeNull();
+    expect(s.players.map((p) => p.id)).toEqual(["a"]);
+    expect(g.join(s, "b", "Bob")).not.toBeNull();
+  });
+  test("a clue can't be an earlier clue with words added or removed", () => {
+    expect(g.addsWords("musketeers", "three musketeers")).toBe(true);
+    expect(g.addsWords("three musketeers", "musketeer")).toBe(true);
+    expect(g.addsWords("ice cream", "ice skating")).toBe(false);
   });
   test("parses NOUNS.txt", () => {
     expect(g.parseNouns("a\n\n# c\n b \r\n")).toEqual(["a", "b"]);

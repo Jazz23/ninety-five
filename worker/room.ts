@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import nounsText from "../NOUNS.txt?raw";
-import { isNoun, scoreClue } from "./ai.ts";
+import { isNoun, longerNames, scoreClue } from "./ai.ts";
 import * as g from "./game.ts";
 
 const NOUNS = g.parseNouns(nounsText);
@@ -15,6 +15,7 @@ type Msg =
   | { t: "skip" }
   | { t: "again" }
   | { t: "leave" }
+  | { t: "kick"; id: string }
   | { t: "rename"; name: string };
 
 async function playerId(token: string) {
@@ -106,6 +107,17 @@ export class Room extends DurableObject<Env> {
       case "rename":
         err = g.rename(s, id, String(msg.name ?? ""));
         break;
+      case "kick": {
+        const target = String(msg.id ?? "");
+        err = g.kick(s, id, target);
+        if (err) break;
+        for (const w of this.sockets()) {
+          if ((w.deserializeAttachment() as { id: string }).id !== target) continue;
+          w.send(JSON.stringify({ t: "fatal", msg: "You were kicked from this room." })); // fatal stops the page reconnecting
+          w.close(4000, "kicked");
+        }
+        break;
+      }
       case "leave":
         g.leaveLobby(s, id);
         ws.close(1000, "left");
@@ -159,11 +171,26 @@ export class Room extends DurableObject<Env> {
     return g.guess(s, id, word);
   }
 
-  /** Scores the round once every connected guesser is in. */
-  private judge() {
+  /** Scores the round once every connected guesser is in. Guesses must be exact or a longer name for the same thing. */
+  private async judge() {
     const s = this.s!;
+    const at = this.where();
     const hidden = g.host(s)!.hidden!;
-    g.resolveRound(s, Object.fromEntries(Object.entries(s.pending).map(([pid, w]) => [pid, g.exactGuess(w, hidden)])));
+    const entries = Object.entries(s.pending);
+    const unsure = entries.filter(([, w]) => g.mayBeLongerName(w, hidden));
+    let longer = new Set<string>();
+    if (unsure.length) {
+      s.busy = true;
+      this.broadcast();
+      try {
+        longer = await longerNames(this.env, hidden, unsure).catch(() => longerNames(this.env, hidden, unsure));
+      } catch (e) {
+        console.error("guess judging failed, using exact match", e);
+      }
+      if (this.where() !== at) return; // turn was skipped meanwhile
+      s.busy = false;
+    }
+    g.resolveRound(s, Object.fromEntries(entries.map(([pid, w]) => [pid, g.exactGuess(w, hidden) || longer.has(pid)])));
   }
 
   private where() {
@@ -172,7 +199,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private async afterChange() {
-    if (this.s && g.readyToJudge(this.s, this.connected())) this.judge();
+    if (this.s && g.readyToJudge(this.s, this.connected())) await this.judge();
     await this.save();
     this.broadcast();
   }

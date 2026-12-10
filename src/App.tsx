@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MAX_PLAYERS, badClue, type View } from "../worker/game";
+import { muted, play, playChange, setMuted } from "./sound";
 
 const MAX_CLUES = 10;
 const MAX_LAPS = 10;
@@ -48,6 +49,7 @@ export default function App() {
 function Header({ inGame }: { inGame: boolean }) {
   const help = useRef<HTMLDialogElement>(null);
   const [user, setUser] = useState<User>(null);
+  const [quiet, setQuiet] = useState(muted);
   useEffect(() => {
     fetch("/api/me").then((r) => (r.ok ? r.json() : null)).then(setUser, () => {});
   }, []);
@@ -65,6 +67,7 @@ function Header({ inGame }: { inGame: boolean }) {
         {inGame && (
           <button type="button" className="linkish" onClick={() => help.current?.showModal()}>How to play?</button>
         )}
+        <button type="button" className="linkish" onClick={() => (setMuted(!quiet), setQuiet(!quiet))}>Sound: {quiet ? "off" : "on"}</button>
         {user ? (
           <>
             <span>{user.email}</span>
@@ -319,7 +322,7 @@ function RoomGate({ code }: { code: string }) {
             setReady(true);
           }}
         >
-          <h2 style={{ fontSize: "clamp(20px, 6vw, 32px)", whiteSpace: "nowrap", color: "var(--accent)" }}><label htmlFor="nm" style={{ font: "inherit", color: "inherit" }}>What’s your name?</label></h2>
+          <h2 style={{ fontSize: "clamp(16px, 5vw, 30px)", whiteSpace: "nowrap", color: "var(--accent)" }}><label htmlFor="nm" style={{ font: "inherit", color: "inherit" }}>What’s your name?</label></h2>
           <input id="nm" className="field" style={{ flex: "none" }} maxLength={20} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
           <button className="btn">Join room {code}</button>
         </form>
@@ -336,15 +339,22 @@ function useRoom(code: string, name: string) {
   useEffect(() => {
     let stop = false;
     let timer = 0;
+    let last: View | null = null;
     const connect = () => {
       const proto = location.protocol === "https:" ? "wss" : "ws";
       const sock = new WebSocket(`${proto}://${location.host}/api/rooms/${code}/ws?token=${token()}&name=${encodeURIComponent(name)}`);
       ws.current = sock;
       sock.onmessage = (e) => {
         const m = JSON.parse(e.data);
-        if (m.t === "state") setView(m.view);
-        else if (m.t === "error") setError(m.msg);
-        else if (m.t === "fatal") {
+        if (m.t === "state") {
+          if (last) playChange(last, m.view);
+          last = m.view;
+          setView(m.view);
+        } else if (m.t === "error") {
+          play("error");
+          setError(m.msg);
+        } else if (m.t === "fatal") {
+          play("error");
           stop = true;
           setFatal(m.msg);
         }
@@ -388,7 +398,7 @@ function Room({ code, name, onRename }: { code: string; name: string; onRename: 
   return (
     <main
       className="wrap room"
-      style={v.phase === "over" ? { gridTemplateColumns: "1fr" } : undefined}
+      style={v.phase === "over" ? { gridTemplateColumns: "minmax(0, 1fr)" } : undefined}
     >
       {v.phase !== "lobby" && v.phase !== "over" && (
         <div style={{ gridColumn: "1 / -1" }}>
@@ -408,6 +418,39 @@ function Room({ code, name, onRename }: { code: string; name: string; onRename: 
 }
 
 const nameOf = (v: View, id: string | null) => v.players.find((p) => p.id === id)?.name ?? "?";
+
+/** A player's score. New points pop up as a "+1" that drops into the number; +3 is bigger, rainbow and throws confetti. */
+function Score({ score }: { score: number }) {
+  const was = useRef(score);
+  const [gain, setGain] = useState(0);
+  useLayoutEffect(() => {
+    if (score > was.current && !matchMedia("(prefers-reduced-motion: reduce)").matches) setGain(score - was.current);
+    was.current = score;
+  }, [score]);
+  const burst = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const layer = document.createElement("div");
+    layer.className = "confetti";
+    document.body.append(layer);
+    for (const color of CONFETTI_COLORS.slice(0, 3)) explode(layer, (r.left + r.right) / 2, (r.top + r.bottom) / 2, color);
+    setTimeout(() => layer.remove(), 1000);
+  };
+  return (
+    <span className="sc">
+      {score - gain /* the old score, until the new points land */}
+      {gain > 0 && (
+        <b
+          className={`gain${gain >= 3 ? " big" : ""}`}
+          aria-hidden="true"
+          onAnimationStart={(e) => e.animationName === "gain" && gain >= 3 && burst(e.currentTarget)}
+          onAnimationEnd={() => setGain(0)}
+        >
+          +{gain}
+        </b>
+      )}
+    </span>
+  );
+}
 
 function Sidebar({ v, send }: { v: View; send: Send }) {
   const isCreator = v.me === v.creatorId;
@@ -447,8 +490,11 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
             </span>
             {p.id === v.hostId && <span className="pill acc">Dealer</span>}
             {v.phase === "lobby" && p.id === v.creatorId && <span className="pill">Creator</span>}
+            {v.phase === "lobby" && isCreator && p.id !== v.me && (
+              <button className="btn tiny" aria-label={`Kick ${p.name}`} onClick={() => send({ t: "kick", id: p.id })}>Kick</button>
+            )}
             {v.phase === "guessing" && p.id !== v.hostId && <span className="pill">{p.guessed ? "Guessed" : "Thinking"}</span>}
-            {v.phase !== "lobby" && <span className="sc">{p.score}</span>}
+            {v.phase !== "lobby" && <Score score={p.score} />}
           </li>
         ))}
       </ul>
@@ -463,7 +509,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
           }}
         >
           <label htmlFor="rename" className="sr" style={{ position: "absolute", left: -9999 }}>New name</label>
-          <input id="rename" className="field" style={{ height: 44, fontSize: 15 }} maxLength={20} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditFrom(null)} />
+          <input id="rename" className="field" style={{ height: 44, fontSize: 16 /* under 16, iPhones zoom in on it */ }} maxLength={20} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditFrom(null)} />
           <button className="btn small">Save</button>
         </form>
       ) : (
@@ -476,6 +522,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
           Skip absent dealer’s turn
         </button>
       )}
+      {v.phase !== "lobby" && <button className="btn small" onClick={() => go("/")}>Leave</button>}
     </aside>
   );
 }
@@ -775,6 +822,7 @@ function Confetti() {
         // up to 10px off still counts: the pieces are small and moving
         if (e.clientX > r.left - 10 && e.clientX < r.right + 10 && e.clientY > r.top - 10 && e.clientY < r.bottom + 10) {
           el.classList.add("popped");
+          play("pop");
           explode(layer.current!, (r.left + r.right) / 2, (r.top + r.bottom) / 2, piece.style.background);
         }
       }
