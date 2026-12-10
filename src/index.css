@@ -166,7 +166,7 @@ details[open] summary { margin-bottom: 16px; }
 
 /* new clue and guess cards slide in */
 .panel .clue:not(.empty), .panel .guesses .secret { animation: slide-in 0.3s ease-out backwards; }
-@keyframes slide-in { from { transform: translateX(-40px); opacity: 0; } }
+@keyframes slide-in { from { transform: translateY(-40px); opacity: 0; } }
 
 /* victory confetti: the span falls, the i inside sways */
 .confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
