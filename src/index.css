@@ -172,10 +172,10 @@ details[open] summary { margin-bottom: 16px; }
 .confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
 .confetti span { position: absolute; top: -30px; animation: fall linear infinite backwards; }
 .confetti i { display: block; width: 9px; height: 14px; border-radius: 2px; opacity: 0.85; animation: sway 3s ease-in-out infinite alternate; animation-delay: inherit; }
-.confetti .popped i { animation: pop 0.25s ease-out forwards; }
+.confetti .popped i { visibility: hidden; }
+.confetti b { position: absolute; width: 4px; height: 4px; border-radius: 1px; }
 @keyframes fall { to { transform: translateY(calc(100vh + 60px)); } }
 @keyframes sway { from { transform: translateX(-20px) rotate(-60deg); } to { transform: translateX(20px) rotate(120deg); } }
-@keyframes pop { 40% { transform: scale(2.2); opacity: 0.85; } to { transform: scale(2.8); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .panel .clue:not(.empty), .panel .guesses .secret { animation: none; }
   .confetti { display: none; }

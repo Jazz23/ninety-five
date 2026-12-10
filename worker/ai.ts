@@ -1,4 +1,4 @@
-// AI calls through OpenRouter: Jev (TypeSafe's decisions model) scores clues and judges guesses.
+// AI calls through OpenRouter: Jev (TypeSafe's decisions model) scores clues and checks guesses are nouns.
 
 import { GATE, SLOPE } from "./calibration.ts";
 
@@ -124,29 +124,28 @@ export function fitCalibration<T extends Rule>(rules: T[], margin = 0) {
   return { slope, gate, impossible, conflict };
 }
 
-/** Scores a clue: how close (0–100) is it to the hidden word. Null if it has several words that don't name one thing. */
-export async function scoreClue(env: AiEnv, clue: string, hidden: string) {
+export const repeatQuestion = (clue: string, used: string) =>
+  `In a word game a player already gave the clue "${used}" and now gives "${clue}". Is the new clue just the old one again: ` +
+  `the same word respelled or misspelled (either one may be the misspelling, or both may be misspellings of one word, like "wter" and "watr" for "water"), ` +
+  `an abbreviation of it, or another form of it (like "swim" and "swimming")? ` +
+  `It does not count if they are two different real words, even if they look alike ("rain" and "train") or mean nearly the same ("ocean" and "sea").`;
+
+/**
+ * Scores a clue: how close (0–100) is it to the hidden word. "phrase" if it has several words that don't name one
+ * thing, "repeat" if it's a respelling of one of the turn's `used` clues.
+ */
+export async function scoreClue(env: AiEnv, clue: string, hidden: string, used: string[]) {
   const questions = [similarityQuestion(clue, hidden), perfectQuestion(clue, hidden)];
+  const repeats = used.map((u) => repeatQuestion(clue, u));
   if (/[ -]/.test(clue)) questions.push(oneThingQuestion(clue));
-  const [assoc, perfect, oneThing = 1] = await jev(env, questions);
-  if (oneThing < 0.5) return null;
+  const ps = await jev(env, [...repeats, ...questions]);
+  const [assoc, perfect, oneThing = 1] = ps.slice(repeats.length);
+  if (ps.slice(0, repeats.length).some((p) => p >= 0.5)) return "repeat";
+  if (oneThing < 0.5) return "phrase";
   return clueScore(assoc, perfect);
 }
 
 export async function isNoun(env: AiEnv, word: string) {
   const [p] = await jev(env, [nounQuestion(word)]);
   return p >= 0.5;
-}
-
-export const guessQuestion = (guess: string, hidden: string) =>
-  `In a word-guessing game the hidden word is "${hidden}" and a player guessed "${guess}". Does the guess name the same thing as the hidden word: ` +
-  `the same word, a misspelling or typo of it, a singular or plural of it, a true synonym (another name for exactly the same thing, like "couch" for "sofa"), ` +
-  `or a compound word built on it that names a kind of it (like "hamburger" or "cheeseburger" for "burger")? ` +
-  `A merely related word (like "lake" for "water") does not count, nor does a word that only happens to contain its letters (like "million" for "lion").`;
-
-/** Judges guesses (playerId → guess). Retries once; throws if Jev keeps failing. */
-export async function judgeGuesses(env: AiEnv, hidden: string, guesses: [string, string][]) {
-  const ask = () => jev(env, guesses.map(([, g]) => guessQuestion(g, hidden)));
-  const ps = await ask().catch(ask);
-  return Object.fromEntries(guesses.map(([id], i) => [id, ps[i] >= 0.5]));
 }

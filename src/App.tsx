@@ -596,7 +596,6 @@ function Table({ v, send }: { v: View; send: Send }) {
         ) : (
           <GuessInput key={v.rounds.length} busy={v.busy} send={send} />
         ))}
-        {v.phase === "guessing" && (isHost || me.guessed) && v.busy && <p className="muted dots">Checking guesses</p>}
 
         {v.phase === "roundEnd" && (
           <div className="stack" style={{ gap: 12 }}>
@@ -741,7 +740,22 @@ function Over({ v, send }: { v: View; send: Send }) {
 
 const CONFETTI_COLORS = ["#f2b33d", "#f28b6b", "#5ec2a0", "#6fa8ff", "#e58bd0", "#efdfbf"];
 
-/** Falling confetti that pops when pressed. The layer ignores the pointer, so buttons under it work as usual. */
+/** Throws little pieces of confetti out from a point in the layer. */
+function explode(layer: HTMLElement, x: number, y: number, color: string) {
+  for (let i = 0; i < 14; i++) {
+    const shard = document.createElement("b");
+    Object.assign(shard.style, { left: `${x - 2}px`, top: `${y - 2}px`, background: color });
+    layer.append(shard);
+    const angle = ((i + Math.random()) / 14) * 2 * Math.PI;
+    const dist = 25 + Math.random() * 40;
+    shard.animate(
+      { transform: ["none", `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px) rotate(${Math.random() * 720}deg)`], opacity: [1, 0] },
+      { duration: 500 + Math.random() * 300, easing: "ease-out", fill: "forwards" },
+    ).onfinish = () => shard.remove();
+  }
+}
+
+/** Falling confetti that explodes into shards when pressed. The layer ignores the pointer, so buttons under it work as usual. */
 function Confetti() {
   const layer = useRef<HTMLDivElement>(null);
   const [pieces] = useState(() =>
@@ -755,10 +769,14 @@ function Confetti() {
   useEffect(() => {
     const press = (e: PointerEvent) => {
       if ((e.target as Element).closest("a, button, dialog")) return;
-      for (const el of layer.current!.children) {
-        const r = el.firstElementChild!.getBoundingClientRect();
+      for (const el of layer.current!.querySelectorAll("span:not(.popped)")) {
+        const piece = el.firstElementChild as HTMLElement;
+        const r = piece.getBoundingClientRect();
         // up to 10px off still counts: the pieces are small and moving
-        if (e.clientX > r.left - 10 && e.clientX < r.right + 10 && e.clientY > r.top - 10 && e.clientY < r.bottom + 10) el.classList.add("popped");
+        if (e.clientX > r.left - 10 && e.clientX < r.right + 10 && e.clientY > r.top - 10 && e.clientY < r.bottom + 10) {
+          el.classList.add("popped");
+          explode(layer.current!, (r.left + r.right) / 2, (r.top + r.bottom) / 2, piece.style.background);
+        }
       }
     };
     addEventListener("pointerdown", press);

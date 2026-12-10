@@ -61,6 +61,8 @@ export const singular = (s: string) => {
   if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
   return w;
 };
+/** A guess must be the hidden word itself; only case, spaces, hyphens and apostrophes are forgiven. */
+export const exactGuess = (a: string, b: string) => squash(a) === squash(b);
 export const sameWord = (a: string, b: string) => singular(a) === singular(b);
 
 export function newState(code: string, creatorId: string): State {
@@ -180,6 +182,9 @@ export function checkClue(s: State, by: string, clue: string): string | null {
   return badClue(clue, h.hidden!, s.rounds);
 }
 
+/** Every clue given so far this turn, across its rounds. */
+export const usedClues = (rounds: Round[]) => rounds.flatMap((r) => r.clues.map((x) => x.word));
+
 /** Why a clue isn't allowed, or null if it is. Also used by the page to disable its button. */
 export function badClue(clue: string, hidden: string, rounds: Round[]): string | null {
   const c = norm(clue);
@@ -187,8 +192,7 @@ export function badClue(clue: string, hidden: string, rounds: Round[]): string |
   if (c.length > 40 || !/^[\p{L}][\p{L}' -]*$/u.test(c)) return "Clues are words only (letters, spaces, hyphens).";
   if (squash(c).includes(squash(hidden)) || singular(c).includes(singular(hidden)))
     return "A clue can't contain your hidden word.";
-  const used = rounds.flatMap((r) => r.clues.map((x) => x.word));
-  if (used.some((u) => sameWord(u, c))) return "That clue was already used this turn.";
+  if (usedClues(rounds).some((u) => sameWord(u, c))) return "That clue was already used this turn.";
   return null;
 }
 

@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import nounsText from "../NOUNS.txt?raw";
-import { isNoun, judgeGuesses, scoreClue } from "./ai.ts";
+import { isNoun, scoreClue } from "./ai.ts";
 import * as g from "./game.ts";
 
 const NOUNS = g.parseNouns(nounsText);
@@ -128,9 +128,10 @@ export class Room extends DurableObject<Env> {
     s.busy = true;
     this.broadcast();
     try {
-      const score = await scoreClue(this.env, g.norm(word), g.host(s)!.hidden!);
+      const score = await scoreClue(this.env, g.norm(word), g.host(s)!.hidden!, g.usedClues(s.rounds));
       if (this.where() !== at) return null; // turn was skipped meanwhile
-      if (score === null) return "A clue must be one thing, not a sentence or description. Try another clue.";
+      if (score === "repeat") return "That's a clue you already gave, spelled differently. Try another clue.";
+      if (score === "phrase") return "A clue must be one thing, not a sentence or description. Try another clue.";
       g.addClue(s, word, score);
       return null;
     } catch (e) {
@@ -147,7 +148,7 @@ export class Room extends DurableObject<Env> {
     const err = g.checkGuess(s, id, word);
     if (err) return err;
     const at = this.where();
-    if (!g.sameWord(word, g.host(s)!.hidden!)) {
+    if (!g.exactGuess(word, g.host(s)!.hidden!)) {
       try {
         if (!(await isNoun(this.env, g.norm(word)))) return `"${word.trim()}" isn't a noun. Try another guess.`;
       } catch (e) {
@@ -158,25 +159,11 @@ export class Room extends DurableObject<Env> {
     return g.guess(s, id, word);
   }
 
-  /** Judges guesses once every connected guesser is in. Exact matches skip Jev. */
-  private async judge() {
+  /** Scores the round once every connected guesser is in. */
+  private judge() {
     const s = this.s!;
-    const at = this.where();
     const hidden = g.host(s)!.hidden!;
-    const entries = Object.entries(s.pending);
-    const exact = Object.fromEntries(entries.map(([pid, w]) => [pid, g.sameWord(w, hidden)]));
-    const unsure = entries.filter(([pid]) => !exact[pid]);
-    s.busy = true;
-    this.broadcast();
-    let jev: Record<string, boolean> = {};
-    try {
-      if (unsure.length) jev = await judgeGuesses(this.env, hidden, unsure);
-    } catch (e) {
-      console.error("guess judging failed, using exact match", e);
-    }
-    s.busy = false;
-    if (this.where() !== at) return;
-    g.resolveRound(s, Object.fromEntries(entries.map(([pid]) => [pid, exact[pid] || !!jev[pid]])));
+    g.resolveRound(s, Object.fromEntries(Object.entries(s.pending).map(([pid, w]) => [pid, g.exactGuess(w, hidden)])));
   }
 
   private where() {
@@ -185,7 +172,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private async afterChange() {
-    if (this.s && g.readyToJudge(this.s, this.connected())) await this.judge();
+    if (this.s && g.readyToJudge(this.s, this.connected())) this.judge();
     await this.save();
     this.broadcast();
   }

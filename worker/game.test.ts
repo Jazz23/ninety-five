@@ -211,6 +211,11 @@ describe("words", () => {
     expect(g.sameWord("fire trucks", "Fire truck")).toBe(true);
     expect(g.sameWord("cat", "car")).toBe(false);
   });
+  test("guesses must be exact", () => {
+    expect(g.exactGuess(" Fire-Truck", "fire truck")).toBe(true);
+    expect(g.exactGuess("stench", "funk")).toBe(false);
+    expect(g.exactGuess("apples", "apple")).toBe(false);
+  });
   test("parses NOUNS.txt", () => {
     expect(g.parseNouns("a\n\n# c\n b \r\n")).toEqual(["a", "b"]);
   });
