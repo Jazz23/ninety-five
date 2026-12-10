@@ -52,16 +52,17 @@ export const oneThingQuestion = (clue: string) =>
   `It does not count if it is a sentence or part of one ("you drink it", "found in oceans"), a description ("big yellow fruit", "wet stuff"), an instruction, or several things listed together ("cat dog").`;
 
 export const similarityQuestion = (clue: string, hidden: string) =>
-  `In a word-association game, does the clue "${clue}" strongly bring to mind the word "${hidden}"? ` +
-  `It does when the two share meaning (a synonym, or the kind of thing "${hidden}" is, like "liquid" for "water" or "rectangle" for "square"), ` +
-  `when they very often appear together in text or in well-known phrases (like "crater" and "moon", "football" and "field", "electron" and "field" as in electric field), ` +
-  `or when they are directly connected (part and whole, where it is found, what it does, what it is used for). ` +
-  `Judge by semantic distance, contextual co-occurrence and relational structure together. Clues with no clear link are not strong.`;
+  `In a word-association game, how directly does the clue "${clue}" point to the word "${hidden}"? Answer yes only if there is a specific, well-known link between them: ` +
+  `"${clue}" is a synonym, or the kind of thing "${hidden}" is ("liquid" for "water"); one contains, makes up or is made of the other ("wheel" for "car"); ` +
+  `it is a defining feature, action, tool or behavior ("web" for "spider"); it is the main thing "${hidden}" is used in or for ("envelope" for "stamp"); ` +
+  `or they form a famous pairing or everyday phrase in any sense of the word ("electron" for "field", as in electric field). The link counts in either direction. ` +
+  `Answer no if the link is loose, needs explaining, or would fit many unrelated words equally well ("kitchen" for "spoon" is loose, "happy" for "birthday cake" is loose), ` +
+  `or if the words are unrelated ("shoe" for "cloud"), even if a rare product, title or story happens to use both.`;
 
 /** Second question for every clue: only clues Jev calls near-perfect may score 95 or more (see clueScore). */
 export const perfectQuestion = (clue: string, hidden: string) =>
   `In a word-association game, is "${clue}" a near-perfect clue for "${hidden}"? Near-perfect clues: a synonym or the kind of thing it is ("liquid" for "water", "rectangle" for "square"); ` +
-  `a distinctive part, feature or action ("crater", "orbit" for "moon"); a famous pairing or phrase in any sense of the word ("football", "farm", "electron" as in electric field, for "field"). ` +
+  `what it is made of or helps make up ("wheel" for "car"); a distinctive part, feature, tool or action ("web" for "spider", "crater", "orbit" for "moon"); a famous pairing or phrase in any sense of the word ("football", "farm", "electron" as in electric field, for "field"). ` +
   `Good but not near-perfect: a place it is found, a form it takes, or a setting it appears in ("ocean", "river", "rain" for "water"; "grass" for "field"; "night" for "moon"). ` +
   `Weigh semantic distance, contextual co-occurrence and relational structure together.`;
 

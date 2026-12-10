@@ -13,3 +13,6 @@ field, football, 95
 field, farm, 95
 oxygen, water, 95
 spy, disguise, 95
+lung, organ, 95
+pixel, rgb, 95
+pixel, monitor, 95
