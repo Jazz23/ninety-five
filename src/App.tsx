@@ -412,6 +412,8 @@ function Room({ code, name, onRename }: { code: string; name: string; onRename: 
         {v.phase === "over" && <Over v={v} send={send} />}
       </div>
       {v.phase !== "over" && <Sidebar v={v} send={send} />}
+      {/* phones only: the player list is below the fold there */}
+      {v.phase !== "over" && <div className="pops">{v.players.map((p) => <Score key={p.id} score={p.score} name={p.name} />)}</div>}
       {error && <div className="toast" role="alert">{error}</div>}
     </main>
   );
@@ -419,8 +421,9 @@ function Room({ code, name, onRename }: { code: string; name: string; onRename: 
 
 const nameOf = (v: View, id: string | null) => v.players.find((p) => p.id === id)?.name ?? "?";
 
-/** A player's score. New points pop up as a "+1" that drops into the number; +3 is bigger, rainbow and throws confetti. */
-function Score({ score }: { score: number }) {
+/** A player's score. New points pop up as a "+1" that drops into the number; +3 is bigger, rainbow and throws confetti.
+ * With a name, it's only the pop-up: "Ann +1". */
+function Score({ score, name }: { score: number; name?: string }) {
   const was = useRef(score);
   const [gain, setGain] = useState(0);
   useLayoutEffect(() => {
@@ -435,21 +438,18 @@ function Score({ score }: { score: number }) {
     for (const color of CONFETTI_COLORS.slice(0, 3)) explode(layer, (r.left + r.right) / 2, (r.top + r.bottom) / 2, color);
     setTimeout(() => layer.remove(), 1000);
   };
-  return (
-    <span className="sc">
-      {score - gain /* the old score, until the new points land */}
-      {gain > 0 && (
-        <b
-          className={`gain${gain >= 3 ? " big" : ""}`}
-          aria-hidden="true"
-          onAnimationStart={(e) => e.animationName === "gain" && gain >= 3 && burst(e.currentTarget)}
-          onAnimationEnd={() => setGain(0)}
-        >
-          +{gain}
-        </b>
-      )}
-    </span>
+  const plus = gain > 0 && (
+    <b
+      className={`gain${gain >= 3 ? " big" : ""}`}
+      aria-hidden="true"
+      onAnimationStart={(e) => e.animationName === "gain" && gain >= 3 && burst(e.currentTarget)}
+      onAnimationEnd={() => setGain(0)}
+    >
+      +{gain}
+    </b>
   );
+  if (name) return plus && <p aria-hidden="true"><span>{name}</span>{plus}</p>;
+  return <span className="sc">{score - gain /* the old score, until the new points land */}{plus}</span>;
 }
 
 function Sidebar({ v, send }: { v: View; send: Send }) {
@@ -766,7 +766,7 @@ function Over({ v, send }: { v: View; send: Send }) {
   return (
     <section className="stack" style={{ gap: 24 }}>
       <Confetti />
-      <h2 style={{ fontSize: "clamp(36px, 6vw, 64px)", color: "var(--accent)", textAlign: "center" }}>{names.join(" & ")} {names.length > 1 ? "tie!" : "wins!"}</h2>
+      <h2 style={{ fontSize: "clamp(26px, 6vw, 64px)", color: "var(--accent)", textAlign: "center" }}>{names.join(" & ")} {names.length > 1 ? "tie!" : "wins!"}</h2>
       <div className="sheet" style={{ transform: "none" }}>
         <table>
           <caption>Final scores</caption>
