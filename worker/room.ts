@@ -130,6 +130,7 @@ export class Room extends DurableObject<Env> {
     try {
       const score = await scoreClue(this.env, g.norm(word), g.host(s)!.hidden!);
       if (this.where() !== at) return null; // turn was skipped meanwhile
+      if (score === null) return "A clue must be one thing, not a sentence or description. Try another clue.";
       g.addClue(s, word, score);
       return null;
     } catch (e) {

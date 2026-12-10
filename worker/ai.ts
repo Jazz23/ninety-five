@@ -46,6 +46,11 @@ export const nounQuestion = (word: string) =>
   `Can "${word}" be used as an English noun or noun phrase in at least one common sense? It counts if it names a thing, person, place, animal, substance, event, idea or quality, even when the same word is more often another part of speech: colors like "grey" or "red" (the color itself), "cold" (the illness or the temperature), "run" (a run). Multi-word names like "fire truck" count. ` +
   `It does not count if dictionaries list it only as a verb, adjective or adverb (like "eat", "happy" or "quickly"), or if it is a sentence, a made-up word or gibberish.`;
 
+export const oneThingQuestion = (clue: string) =>
+  `Is "${clue}" the established name or term for one single thing, the kind that has its own dictionary or encyclopedia entry? ` +
+  `It counts if it names one thing, person, place, title, event, activity or idea, like "fire truck", "New York", "ice skating" or "The Lord of the Rings". ` +
+  `It does not count if it is a sentence or part of one ("you drink it", "found in oceans"), a description ("big yellow fruit", "wet stuff"), an instruction, or several things listed together ("cat dog").`;
+
 export const similarityQuestion = (clue: string, hidden: string) =>
   `In a word-association game, does the clue "${clue}" strongly bring to mind the word "${hidden}"? ` +
   `It does when the two share meaning (a synonym, or the kind of thing "${hidden}" is, like "liquid" for "water" or "rectangle" for "square"), ` +
@@ -118,9 +123,12 @@ export function fitCalibration<T extends Rule>(rules: T[], margin = 0) {
   return { slope, gate, impossible, conflict };
 }
 
-/** Scores a clue: how close (0–100) is it to the hidden word. */
+/** Scores a clue: how close (0–100) is it to the hidden word. Null if it has several words that don't name one thing. */
 export async function scoreClue(env: AiEnv, clue: string, hidden: string) {
-  const [assoc, perfect] = await jev(env, [similarityQuestion(clue, hidden), perfectQuestion(clue, hidden)]);
+  const questions = [similarityQuestion(clue, hidden), perfectQuestion(clue, hidden)];
+  if (/[ -]/.test(clue)) questions.push(oneThingQuestion(clue));
+  const [assoc, perfect, oneThing = 1] = await jev(env, questions);
+  if (oneThing < 0.5) return null;
   return clueScore(assoc, perfect);
 }
 

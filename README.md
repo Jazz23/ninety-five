@@ -13,7 +13,6 @@ bun dev
 | Variable | What |
 | :-- | :-- |
 | `OPENROUTER_API_KEY` | OpenRouter key. Used for Jev (`typesafe/jev-1.14`), which scores clues, checks guesses are nouns and judges guesses. |
-| `STRIPE_SECRET_KEY` | Stripe secret key (geohuntr account; `sk_test_…` locally). Used by `POST /api/checkout` for the $5 tip button. |
 
 Words are dealt from `NOUNS.txt` (one per line, `#` comments allowed).
 
@@ -25,5 +24,5 @@ Words are dealt from `NOUNS.txt` (one per line, `#` comments allowed).
 
 ```bash
 bun test
-bunx wrangler secret put OPENROUTER_API_KEY && bunx wrangler secret put STRIPE_SECRET_KEY && bun run deploy
+bunx wrangler secret put OPENROUTER_API_KEY && bun run deploy
 ```

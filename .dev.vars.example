@@ -1,5 +1,4 @@
 # Copy to .dev.vars for `bun dev`. In production: `wrangler secret put <NAME>`.
 OPENROUTER_API_KEY=
-STRIPE_SECRET_KEY=
 GOOGLE_CLIENT_SECRET=
 SESSION_SECRET=

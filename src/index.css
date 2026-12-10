@@ -26,7 +26,9 @@
 * { box-sizing: border-box; }
 /* offsets the scrollbar so content doesn't shift between long and short pages, without a reserved gutter strip */
 html { margin-left: calc(100vw - 100%); }
-body { margin: 0; min-height: 100vh; background: var(--felt-dark) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160'%3E%3Cpath d='M60 0L120 80L60 160L0 80Z' fill='%230f2721'/%3E%3C/svg%3E"); }
+body { margin: 0; min-height: 100vh; background: var(--felt-dark); }
+/* fixed to the screen, so the diamonds sit in the same place on every page and don't scroll (background-attachment: fixed fails on iOS) */
+body::before { content: ""; position: fixed; top: 0; left: 0; width: 100vw; height: 100lvh; z-index: -1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160'%3E%3Cpath d='M60 0L120 80L60 160L0 80Z' fill='%230f2721'/%3E%3C/svg%3E"); }
 a { color: var(--accent); }
 a:hover { color: #ffd27a; }
 h1, h2, h3 { font-family: var(--display); text-transform: uppercase; margin: 0; line-height: 1.02; }
@@ -78,8 +80,7 @@ label { font-size: 14px; font-weight: 600; }
 /* table panel */
 .panel { background: var(--panel); border-radius: 18px; padding: clamp(18px, 3vw, 28px); display: flex; flex-direction: column; gap: 18px; box-shadow: inset 0 0 0 3px var(--accent); }
 .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font: 400 16px var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
-.secret { flex: 0 0 auto; min-width: 120px; padding: 10px 14px; border-radius: 8px; border: 3px dashed var(--accent); display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.clues .secret { min-height: 99px; justify-content: center; text-align: center; overflow-wrap: anywhere; } /* same size as a .clue card */
+.secret { align-self: center; width: min(100%, 480px); min-height: 99px; padding: 10px 14px; border-radius: 8px; border: 3px dashed var(--accent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; overflow-wrap: anywhere; }
 .secret b { font-family: var(--display); font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase; font-weight: 400; }
 .secret span { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
 
@@ -108,9 +109,9 @@ label { font-size: 14px; font-weight: 600; }
 @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } }
 .card { background: var(--card); color: var(--card-ink); border-radius: 12px; padding: 28px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 5px 0 var(--shadow); }
 .card h3 { font-size: 22px; }
+.card.bonus { grid-column: 1 / -1; justify-self: center; width: calc(50% - 12px); } /* centered, one column wide */
+@media (max-width: 640px) { .card.bonus { width: 100%; } }
 .card p { font-size: 16px; line-height: 1.55; color: var(--card-soft); }
-.scoring { display: flex; flex-wrap: wrap; gap: clamp(32px, 6vw, 72px); align-items: center; justify-content: center; padding-top: 0; padding-bottom: var(--section-gap); }
-.scoring > * { flex: 1 1 100%; min-width: 0; }
 .sheet { background: var(--panel); color: var(--ink); border-radius: 18px; overflow-x: auto; box-shadow: inset 0 0 0 3px var(--accent); padding: 8px 8px 4px; }
 .sheet table { width: 100%; border-collapse: collapse; font: 400 18px var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
 .sheet caption { text-align: left; padding: 18px 20px 8px; font: 400 22px var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
@@ -134,9 +135,7 @@ label { font-size: 14px; font-weight: 600; }
 .pick button { height: 120px; border-radius: 12px; border: 0; font-family: var(--display); font-size: clamp(16px, 2.2vw, 22px); overflow-wrap: anywhere; text-transform: uppercase; cursor: pointer; padding: 8px; }
 .pick button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 4px; }
 .guesses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.guesses li { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 10px; border-radius: 8px; background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 3px var(--accent), 0 4px 0 var(--shadow); }
-.guesses .who { font: 700 12px var(--label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); overflow-wrap: anywhere; }
-.guesses .what { font: 400 22px var(--display); text-transform: uppercase; letter-spacing: 0.03em; line-height: 1.1; overflow-wrap: anywhere; }
+.guesses .secret { width: auto; align-self: stretch; border-style: solid; background: var(--panel); }
 details summary { cursor: pointer; font: 400 16px var(--display); letter-spacing: 0.06em; text-transform: uppercase; padding: 12px 16px 9px; border-radius: 8px; width: fit-content; }
 details[open] summary { margin-bottom: 16px; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--bad); color: var(--card-ink); padding: 12px 18px; border-radius: 8px; font-weight: 600; box-shadow: 0 4px 0 var(--shadow); z-index: 10; max-width: calc(100vw - 32px); }
@@ -146,7 +145,7 @@ details[open] summary { margin-bottom: 16px; }
 @media (prefers-reduced-motion: reduce) { .dots::after { animation: none; } }
 
 
-/* lap / turn tallies */
+/* rounds / dealer bonus tallies */
 .progress { display: flex; flex-wrap: wrap; gap: 8px; }
 .tally { display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 6px 10px 4px; border: 3px solid var(--accent); border-radius: 10px; background: var(--panel); }
 .tally b { font: 400 24px var(--display); line-height: 1; color: var(--ink); }
@@ -158,7 +157,7 @@ details[open] summary { margin-bottom: 16px; }
 .linkish:hover { color: #ffd27a; }
 .help { width: min(960px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: clamp(20px, 4vw, 36px); border: 0; border-radius: 18px; background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 3px var(--accent); }
 .help::backdrop { background: rgb(5 15 12 / 0.7); }
-.help h2 { font-size: clamp(28px, 4vw, 40px); padding-right: 48px; }
+.help h2 { font-size: clamp(28px, 4vw, 40px); padding: 0 48px; }
 .help-x { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 8px; border: 0; font: 400 28px/1 var(--display); cursor: pointer; }
 .pick button, .linkish { user-select: none; -webkit-user-select: none; }
 .lobby p, .lobby #laps-label { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.03em; }

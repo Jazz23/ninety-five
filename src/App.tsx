@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { MAX_PLAYERS, type View } from "../worker/game";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { MAX_PLAYERS, badClue, type View } from "../worker/game";
 
 const MAX_CLUES = 10;
 const MAX_LAPS = 10;
@@ -40,7 +40,7 @@ export default function App() {
         ? <meta name="robots" content="noindex" />
         : <link rel="canonical" href={`${SITE}${path === "/privacy" ? "/privacy" : "/"}`} />}
       {code ? <RoomGate code={code} /> : path === "/signin" ? <SignIn /> : path === "/privacy" ? <Privacy /> : <Landing />}
-      {!code && <footer className="foot"><a href="/privacy">Privacy policy</a></footer>}
+      {!code && path !== "/privacy" && <footer className="foot"><a href="/privacy">Privacy policy</a></footer>}
     </>
   );
 }
@@ -78,9 +78,8 @@ function Header({ inGame }: { inGame: boolean }) {
         <dialog ref={help} className="help" aria-labelledby="help-title" onClick={(e) => e.target === e.currentTarget && help.current?.close()}>
           <button type="button" className="help-x" aria-label="Close" onClick={() => help.current?.close()}>×</button>
           <div className="stack" style={{ gap: 20 }}>
-            <h2 id="help-title" style={{ color: "var(--accent)" }}>How to play?</h2>
+            <h2 id="help-title" style={{ color: "var(--accent)", textAlign: "center" }}>How to play?</h2>
             <HowSteps />
-            <ScoreSheet />
           </div>
         </dialog>
       )}
@@ -98,7 +97,7 @@ function SignIn() {
         <h2 style={{ color: "var(--accent)" }}>Sign in</h2>
         <p>Optional. Every game works without an account.</p>
         {failed && <p role="alert" style={{ color: "var(--bad)" }}>Google sign-in didn’t finish. Try again?</p>}
-        <a className="btn" href="/auth/google" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Continue with Google</a>
+        <a className="btn" href="/auth/google" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Sign in with Google</a>
         <button type="button" className="btn small" onClick={() => go("/")}>Back home</button>
       </div>
     </main>
@@ -109,7 +108,7 @@ function SignIn() {
 
 function Privacy() {
   return (
-    <main className="wrap">
+    <main className="wrap" style={{ paddingBottom: "var(--section-gap)" }}>
       <article className="panel stack" style={{ gap: 14, maxWidth: 720, margin: "0 auto" }}>
         <h2 style={{ color: "var(--accent)" }}>Privacy policy</h2>
         <p>Last updated December 9, 2026.</p>
@@ -125,8 +124,6 @@ function Privacy() {
           in the room can see them. Clues and guesses are sent to OpenRouter, an AI service, to be scored. A random ID kept in
           your browser's local storage lets you rejoin a room.
         </p>
-        <h3 style={{ color: "var(--accent)" }}>Payments</h3>
-        <p>Stripe handles all payments. We never see or store your card details. See Stripe's privacy policy for what it collects.</p>
         <h3 style={{ color: "var(--accent)" }}>Ads</h3>
         <p>
           We show ads from Google AdSense. Google and its partners use cookies to serve ads based on your visits to this and
@@ -190,20 +187,9 @@ function Landing() {
       mounted = false;
     };
   }, []);
-  const tip = async () => {
-    setErr("");
-    try {
-      const res = await fetch("/api/checkout", { method: "POST" });
-      if (!res.ok) throw new Error(await res.text());
-      location.href = (await res.json()).url;
-    } catch (e) {
-      setErr(`Couldn't open checkout: ${(e as Error).message}`);
-    }
-  };
   const join = async (e: FormEvent) => {
     e.preventDefault();
-    const c = code.trim().toUpperCase();
-    if (!/^[A-Z0-9]{4}$/.test(c)) return setErr("Room codes are 4 letters or digits.");
+    const c = code.toUpperCase();
     setErr("");
     const res = await fetch(`/api/rooms/${c}`).catch(() => null);
     if (res?.ok) go(`/r/${c}`);
@@ -228,15 +214,13 @@ function Landing() {
           <label htmlFor="code">Have a room code?</label>
           <div className="row">
             <input id="code" className="field code" placeholder="KQ7P" autoComplete="off" maxLength={4} value={code} onChange={(e) => setCode(e.target.value)} />
-            <button className="btn">Join</button>
+            <button className="btn" disabled={!/^[A-Za-z0-9]{4}$/.test(code)}>Join</button>
           </div>
           <label htmlFor="new">Don’t have a code?</label>
           <button id="new" type="button" className="btn" onClick={showAd ?? create} disabled={busy}>
             {busy ? "Creating…" : showAd ? "Watch an ad to create a room" : "Create a room"}
           </button>
           {err && <p role="alert" style={{ color: "var(--bad)" }}>{err}</p>}
-          {new URLSearchParams(location.search).get("tip") === "thanks" && <p role="status">Thanks for the tip!</p>}
-          <button type="button" className="btn small" onClick={tip}>Tip $5</button>
         </form>
       </section>
 
@@ -255,18 +239,12 @@ function Landing() {
             <span>Example Dealer</span>
             <span>5/10 clues</span>
           </div>
-          <div className="clues">
-            <div className="secret"><b>Water</b><span>Hidden word</span></div>
-          </div>
+          <div className="secret"><b>Water</b><span>Hidden word</span></div>
           <ol className="clues">
             {demo.map(([w, s]) => <ClueCard key={w} clue={{ word: w, score: s }} />)}
           </ol>
           <HitBanner word="Liquid" score={99} />
         </div>
-      </section>
-
-      <section id="scoring" className="wrap scoring">
-        <ScoreSheet />
       </section>
 
     </main>
@@ -283,35 +261,26 @@ function HowSteps() {
       </Step>
       <Step n={3} title="Guess time!">
         If the Dealer hits 95% or more, the players have to guess the Dealer’s word. Whoever guesses right gets a point,
-        but if nobody guesses right, the Dealer gets a point AND goes back to Clue Time!
+        but if nobody guesses right, the Dealer wins AND goes back to Clue Time!
       </Step>
       <Step n={4} title="Switcheroo!">
         Once the Dealer’s turn ends, a new Dealer is chosen. Have fun and trick your friends!
       </Step>
-    </div>
-  );
-}
-
-function ScoreSheet() {
-  return (
-    <div className="sheet">
-      <table>
-        <caption>Score sheet</caption>
-        <tbody>
-          <tr><td>If your guess is correct, you get…</td><td>+1 point!</td></tr>
-          <tr><td>If the Dealer loses, all players get…</td><td>+1 point!</td></tr>
-          <tr><td>If the Dealer wins round 1, they get…</td><td>+1 point!</td></tr>
-          <tr><td>If the Dealer wins round 2, they get…</td><td>+2 points!</td></tr>
-          <tr><td style={{ border: 0 }}>If the Dealer wins round 3, they get…</td><td style={{ border: 0 }}>+3 points!</td></tr>
-        </tbody>
-      </table>
+      <div className="card bonus">
+        <h3>Dealer Bonus?</h3>
+        <p>
+          If all players incorrectly guess the Dealer’s word, the Dealer’s bonus increases. If the players fail once, the
+          Dealer gets 1 point. If they fail twice, the Dealer gets 2 points. If they fail 3 times in a row, the Dealer gets
+          3 points, the word is revealed, and the Dealer’s turn ends.
+        </p>
+      </div>
     </div>
   );
 }
 
 function HitBanner({ word, score, prompt = true }: { word: string; score: number; prompt?: boolean }) {
   return (
-    <div className="banner big" role="status" style={{ flexDirection: "column", alignItems: "flex-start", gap: 2, background: "none", padding: 0, color: "var(--accent)" }}>
+    <div className="banner big" role="status" style={{ flexDirection: "column", alignItems: "center", textAlign: "center", gap: 2, background: "none", padding: 0, color: "var(--accent)" }}>
       <span style={{ fontSize: "1.5em", lineHeight: 1.05 }}>{word} hit {score}%!</span>
       {prompt && <span style={{ fontSize: "0.8em", letterSpacing: "0.08em" }}>Write your guess!</span>}
     </div>
@@ -459,10 +428,23 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
   useEffect(() => {
     if (myName) localStorage.setItem("nf-name", myName);
   }, [myName]);
+  // Slide each name panel from its old place to its new one when the score order changes.
+  const list = useRef<HTMLUListElement>(null);
+  const tops = useRef(new WeakMap<Element, number>());
+  useLayoutEffect(() => {
+    const ul = list.current!;
+    for (const li of ul.children as HTMLCollectionOf<HTMLElement>) {
+      const top = li.offsetTop - ul.offsetTop;
+      const was = tops.current.get(li) ?? top;
+      tops.current.set(li, top);
+      if (was !== top && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+        li.animate([{ transform: `translateY(${was - top}px)` }, { transform: "none" }], { duration: 500, easing: "ease-in-out" });
+    }
+  });
   return (
     <aside className="panel" aria-label="Players">
-      <div className="panel-head"><span>Room {v.code}</span><span>{v.players.length}/{MAX_PLAYERS} players</span></div>
-      <ul className="players">
+      {v.phase === "lobby" && <div className="panel-head"><span>{v.players.length}/{MAX_PLAYERS} players</span></div>}
+      <ul className="players" ref={list}>
         {ranked.map((p) => (
           <li key={p.id} className={p.connected ? "" : "off"}>
             <span className="nm">
@@ -521,19 +503,19 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       </div>
       <div className="row" role="group" aria-labelledby="laps-label">
         {isCreator && (
-          <button className="btn small" aria-label="Fewer laps" disabled={v.laps <= 1} onClick={() => send({ t: "laps", n: v.laps - 1 })}>−</button>
+          <button className="btn small" aria-label="Fewer rounds" disabled={v.laps <= 1} onClick={() => send({ t: "laps", n: v.laps - 1 })}>−</button>
         )}
         <span className="sc" style={{ fontFamily: "var(--display)", fontSize: 28, minWidth: 40, textAlign: "center" }} aria-live="polite">{v.laps}</span>
         {isCreator && (
-          <button className="btn small" aria-label="More laps" disabled={v.laps >= MAX_LAPS} onClick={() => send({ t: "laps", n: v.laps + 1 })}>+</button>
+          <button className="btn small" aria-label="More rounds" disabled={v.laps >= MAX_LAPS} onClick={() => send({ t: "laps", n: v.laps + 1 })}>+</button>
         )}
-        <span id="laps-label" style={{ fontSize: 28 }}>Laps around the table!</span>
+        <span id="laps-label" style={{ fontSize: 28 }}>{v.laps === 1 ? "Round!" : "Rounds!"}</span>
       </div>
       <div className="row">
         {isCreator ? (
           <button className="btn" disabled={v.players.length < 2} onClick={() => send({ t: "start" })}>Start game</button>
         ) : (
-          <p className="muted dots">Waiting for {nameOf(v, v.creatorId)} to start</p>
+          <p className="muted dots" style={{ color: "var(--accent)" }}>Waiting for {nameOf(v, v.creatorId)} to start</p>
         )}
         <button className="btn small" onClick={() => (send({ t: "leave" }), go("/"))}>Leave</button>
       </div>
@@ -545,8 +527,8 @@ function Picking({ v, me, send }: { v: View; me: View["players"][number]; send: 
   if (v.me !== v.hostId)
     return (
       <section className="stack" style={{ gap: 24 }}>
-        <h2 style={{ fontSize: "clamp(32px, 4.5vw, 48px)", color: "var(--accent)" }}>{nameOf(v, v.hostId)} is dealing</h2>
-        <p className="banner big note dots">They’re picking a hidden word</p>
+        <h2 style={{ fontSize: "clamp(32px, 4.5vw, 48px)", color: "var(--accent)" }}>{nameOf(v, v.hostId)} is the dealer!</h2>
+        <p className="banner big note"><span className="dots">They’re picking a hidden word</span></p>
       </section>
     );
   return (
@@ -564,9 +546,8 @@ function Picking({ v, me, send }: { v: View; me: View["players"][number]; send: 
 function Progress({ v, round }: { v: View; round?: number }) {
   return (
     <div className="progress">
-      {v.laps > 1 && <Tally label="Lap" at={v.lap} of={v.laps} />}
-      <Tally label="Turn" at={v.turn + 1} of={v.order.length} />
-      {round && <Tally label="Round" at={round} of={3} />}
+      <Tally label="Rounds" at={v.lap} of={v.laps} />
+      {round && <Tally label="Dealer bonus" at={round} of={3} />}
     </div>
   );
 }
@@ -588,28 +569,23 @@ function Table({ v, send }: { v: View; send: Send }) {
   const past = v.rounds.slice(0, -1);
   const last = round.clues[round.clues.length - 1];
   const found = round.guesses.some((g) => g.correct);
-  const turnOver = v.phase === "roundEnd" && (found || round.failed || v.rounds.length >= 3);
-  const isLastTurn = v.turn >= v.order.length - 1 && v.lap >= v.laps;
-  const nextHost = v.order[(v.turn + 1) % v.order.length];
   return (
     <section className="stack" style={{ gap: 20 }}>
       <div className="panel">
         <div className="panel-head">
-          <span>{isHost ? "You deal" : `${host.name} deals`}</span>
+          <span>{isHost ? "You’re the dealer!" : `${host.name} is the dealer!`}</span>
           <span>{round.clues.length}/{MAX_CLUES} clues</span>
         </div>
-        <div className="clues">
-          <div className="secret" role="status">
-            <b>{host.hidden ?? "???"}</b>
-            <span>Hidden word</span>
-          </div>
+        <div className="secret" role="status">
+          <b>{host.hidden ?? "???"}</b>
+          <span>Hidden word</span>
         </div>
-        <ol className="clues" aria-label="Clues this round">
+        <ol className="clues" aria-label="Clues this try">
           {round.clues.map((c) => <ClueCard key={c.word} clue={c} />)}
           {v.phase === "clues" && v.busy && <li className="clue empty"><span className="muted dots">Scoring</span></li>}
         </ol>
 
-        {v.phase === "clues" && isHost && <ClueInput disabled={v.busy} send={send} />}
+        {v.phase === "clues" && isHost && <ClueInput v={v} hidden={host.hidden!} send={send} />}
         {v.phase === "clues" && !isHost && <div className="banner big note">{v.busy ? <span className="dots">Scoring a clue</span> : <span className="dots">Waiting for {host.name}’s next clue</span>}</div>}
         {v.phase === "guessing" && last && (
           <HitBanner word={last.word} score={last.score} prompt={!isHost && !me.guessed} />
@@ -617,9 +593,9 @@ function Table({ v, send }: { v: View; send: Send }) {
         {v.phase === "guessing" && !isHost && (v.myGuess ? (
           <div role="status">
             <ul className="guesses">
-              <li>
-                <span className="who">You guessed</span>
-                <span className="what">{v.myGuess}</span>
+              <li className="secret">
+                <b>{v.myGuess}</b>
+                <span>You</span>
               </li>
             </ul>
           </div>
@@ -655,11 +631,9 @@ function Table({ v, send }: { v: View; send: Send }) {
             <Guesses v={v} round={round} />
             <div>
               {!isHost ? (
-                <p className="banner big note dots">Waiting for {host.name} to continue</p>
+                <p className="banner big note"><span className="dots">Waiting for {host.name} to continue</span></p>
               ) : (
-              <button className="btn" onClick={() => send({ t: "next" })}>
-                {!turnOver ? `Start round ${v.rounds.length + 1}` : isLastTurn ? "See final scores" : v.turn >= v.order.length - 1 ? `Lap ${v.lap + 1}: ${nameOf(v, nextHost)} deals` : `Next dealer: ${nameOf(v, nextHost)}`}
-              </button>
+              <button className="btn" onClick={() => send({ t: "next" })}>Continue</button>
               )}
             </div>
           </div>
@@ -668,11 +642,11 @@ function Table({ v, send }: { v: View; send: Send }) {
 
       {past.length > 0 && (
         <details>
-          <summary>Earlier rounds this turn</summary>
+          <summary>Earlier tries this turn</summary>
           <div className="stack">
             {past.map((r, i) => ({ r, n: i + 1 })).reverse().map(({ r, n }) => (
               <div key={n} className="stack" style={{ gap: 10 }}>
-                <p className="eyebrow" style={{ fontSize: 12 }}>Round {n}</p>
+                <p className="eyebrow" style={{ fontSize: 12 }}>Try {n}</p>
                 <ol className="clues">{r.clues.map((c) => <ClueCard key={c.word} clue={c} />)}</ol>
                 <Guesses v={v} round={r} />
               </div>
@@ -699,30 +673,32 @@ function Guesses({ v, round }: { v: View; round: View["rounds"][number] }) {
   return (
     <ul className="guesses" aria-label="Guesses">
       {round.guesses.map((g) => (
-        <li key={g.playerId} className={g.correct ? "ok" : ""}>
-          <span className="who">{g.playerId === v.me ? "You" : nameOf(v, g.playerId)}</span>
-          <span className="what">{g.guess}</span>
+        <li key={g.playerId} className="secret">
+          <b>{g.guess}</b>
+          <span>{g.playerId === v.me ? "You" : nameOf(v, g.playerId)}</span>
         </li>
       ))}
     </ul>
   );
 }
 
-function ClueInput({ disabled, send }: { disabled: boolean; send: Send }) {
+function ClueInput({ v, hidden, send }: { v: View; hidden: string; send: Send }) {
   const [w, setW] = useState("");
+  const err = badClue(w, hidden, v.rounds);
   return (
     <form
       className="row"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!w.trim() || disabled) return;
+        if (err || v.busy) return;
         send({ t: "clue", word: w });
         setW("");
       }}
     >
       <label htmlFor="clue" className="sr" style={{ position: "absolute", left: -9999 }}>Your clue</label>
       <input id="clue" className="field" placeholder="Your clue" maxLength={40} autoComplete="off" autoFocus value={w} onChange={(e) => setW(e.target.value)} />
-      <button className="btn" disabled={disabled}>Give clue</button>
+      <button className="btn" disabled={v.busy || !!err}>Give clue</button>
+      <p role="status" style={{ flexBasis: "100%", color: "var(--bad)" }}>{w.trim() && err}</p>
     </form>
   );
 }
@@ -739,7 +715,7 @@ function GuessInput({ busy, send }: { busy: boolean; send: Send }) {
     >
       <label htmlFor="guess" style={{ position: "absolute", left: -9999 }}>Your guess</label>
       <input id="guess" className="field" placeholder="Your guess" maxLength={40} autoComplete="off" autoFocus value={w} onChange={(e) => setW(e.target.value)} disabled={busy} />
-      <button className="btn" disabled={busy}>Lock in guess</button>
+      <button className="btn" disabled={busy || !w.trim()}>Lock in guess</button>
     </form>
   );
 }
@@ -749,7 +725,7 @@ function Over({ v, send }: { v: View; send: Send }) {
   const names = v.winners.map((id) => nameOf(v, id));
   return (
     <section className="stack" style={{ gap: 24 }}>
-      <h2 style={{ fontSize: "clamp(36px, 6vw, 64px)", color: "var(--accent)" }}>{names.join(" & ")} {names.length > 1 ? "tie!" : "wins!"}</h2>
+      <h2 style={{ fontSize: "clamp(36px, 6vw, 64px)", color: "var(--accent)", textAlign: "center" }}>{names.join(" & ")} {names.length > 1 ? "tie!" : "wins!"}</h2>
       <div className="sheet" style={{ transform: "none" }}>
         <table>
           <caption>Final scores</caption>
@@ -760,7 +736,7 @@ function Over({ v, send }: { v: View; send: Send }) {
           </tbody>
         </table>
       </div>
-      <div className="row">
+      <div className="row" style={{ justifyContent: "center" }}>
         <button className="btn" onClick={() => send({ t: "again" })}>Play again</button>
         <button className="btn" onClick={() => go("/")}>Back home</button>
       </div>

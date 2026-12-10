@@ -116,9 +116,9 @@ export function leaveLobby(s: State, id: string) {
 }
 
 export function setLaps(s: State, by: string, laps: number): string | null {
-  if (by !== s.creatorId) return "Only the room creator can set laps.";
+  if (by !== s.creatorId) return "Only the room creator can set rounds.";
   if (s.phase !== "lobby") return "The game has already started.";
-  if (!Number.isInteger(laps) || laps < 1 || laps > MAX_LAPS) return `Laps must be 1 to ${MAX_LAPS}.`;
+  if (!Number.isInteger(laps) || laps < 1 || laps > MAX_LAPS) return `Rounds must be 1 to ${MAX_LAPS}.`;
   s.laps = laps;
   return null;
 }
@@ -129,7 +129,7 @@ export function start(s: State, by: string, nouns: string[], rng: Rng = Math.ran
   if (s.players.length < MIN_PLAYERS) return `Need at least ${MIN_PLAYERS} players.`;
   const unique = [...new Map(nouns.map((n) => [singular(n), n.trim()])).values()].filter(Boolean);
   if (unique.length < s.players.length * WORDS_DEALT * s.laps)
-    return `Not enough nouns in NOUNS.txt for ${s.laps} laps with ${s.players.length} players.`;
+    return `Not enough nouns in NOUNS.txt for ${s.laps} rounds with ${s.players.length} players.`;
   s.deck = shuffle(unique, rng);
   for (const p of s.players) p.score = 0;
   s.order = shuffle(s.players.map((p) => p.id), rng);
@@ -177,12 +177,17 @@ export function checkClue(s: State, by: string, clue: string): string | null {
   const h = host(s);
   if (s.phase !== "clues" || !h || h.id !== by) return "It's not your turn to give a clue.";
   if (s.busy) return "Still scoring the last clue.";
+  return badClue(clue, h.hidden!, s.rounds);
+}
+
+/** Why a clue isn't allowed, or null if it is. Also used by the page to disable its button. */
+export function badClue(clue: string, hidden: string, rounds: Round[]): string | null {
   const c = norm(clue);
   if (!c) return "Enter a clue.";
   if (c.length > 40 || !/^[\p{L}][\p{L}' -]*$/u.test(c)) return "Clues are words only (letters, spaces, hyphens).";
-  if (squash(c).includes(squash(h.hidden!)) || singular(c).includes(singular(h.hidden!)))
+  if (squash(c).includes(squash(hidden)) || singular(c).includes(singular(hidden)))
     return "A clue can't contain your hidden word.";
-  const used = s.rounds.flatMap((r) => r.clues.map((x) => x.word));
+  const used = rounds.flatMap((r) => r.clues.map((x) => x.word));
   if (used.some((u) => sameWord(u, c))) return "That clue was already used this turn.";
   return null;
 }
