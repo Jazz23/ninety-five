@@ -481,7 +481,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
   });
   return (
     <aside className="panel" aria-label="Players">
-      <div className="panel-head" style={v.phase === "lobby" ? undefined : { justifyContent: "center" }}><span>{v.phase === "lobby" ? `${v.players.length}/${MAX_PLAYERS} players` : `Room ${v.code}`}</span></div>
+      <div className="panel-head"><span>{v.phase === "lobby" ? `${v.players.length}/${MAX_PLAYERS} players` : `Room ${v.code}`}</span></div>
       <ul className="players" ref={list}>
         {ranked.map((p) => (
           <li key={p.id} className={p.connected ? "" : "off"}>
