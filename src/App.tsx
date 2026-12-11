@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { MAX_PLAYERS, badClue, type View } from "../worker/game";
+import { MAX_PLAYERS, MAX_ROUNDS, badClue, type View } from "../worker/game";
 import { muted, play, playChange, setMuted } from "./sound";
 
 const MAX_CLUES = 10;
@@ -502,7 +502,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
       {editing ? (
         <form
           className="row"
-          style={{ gap: 6, flexWrap: "nowrap" }}
+          style={{ flexWrap: "nowrap" }}
           onSubmit={(e) => {
             e.preventDefault();
             if (draft.trim() && draft.trim() !== myName) send({ t: "rename", name: draft });
@@ -550,7 +550,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       </div>
       <div className="row" role="group" aria-labelledby="laps-label">
         {isCreator && (
-          <button className="btn small" aria-label="Fewer rounds" disabled={v.laps <= 1} onClick={() => send({ t: "laps", n: v.laps - 1 })}>−</button>
+          <button className="btn small back" aria-label="Fewer rounds" disabled={v.laps <= 1} onClick={() => send({ t: "laps", n: v.laps - 1 })}>−</button>
         )}
         <span className="sc" style={{ fontFamily: "var(--display)", fontSize: 28, minWidth: 40, textAlign: "center" }} aria-live="polite">{v.laps}</span>
         {isCreator && (
@@ -616,6 +616,8 @@ function Table({ v, send }: { v: View; send: Send }) {
   const past = v.rounds.slice(0, -1);
   const last = round.clues[round.clues.length - 1];
   const found = round.guesses.some((g) => g.correct);
+  // Otherwise the dealer goes again and the word stays hidden.
+  const revealed = v.phase === "roundEnd" && (found || round.failed || v.rounds.length >= MAX_ROUNDS);
   return (
     <section className="stack" style={{ gap: 20 }}>
       <div className="panel">
@@ -625,7 +627,7 @@ function Table({ v, send }: { v: View; send: Send }) {
         </div>
         <div className={`secret${v.phase === "roundEnd" && host.hidden ? " glow" : ""}`} role="status">
           <b>{host.hidden ?? "???"}</b>
-          <span>Hidden word</span>
+          <span>Hidden word{revealed && " revealed"}</span>
         </div>
         <ol className="clues" aria-label="Clues this try">
           {round.clues.map((c) => <ClueCard key={c.word} clue={c} />)}
@@ -812,7 +814,7 @@ function explode(layer: HTMLElement, x: number, y: number, color: string) {
 function Confetti() {
   const layer = useRef<HTMLDivElement>(null);
   const [pieces] = useState(() =>
-    Array.from({ length: 30 }, (_, i) => ({
+    Array.from({ length: 40 }, (_, i) => ({
       left: `${Math.random() * 100}%`,
       background: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
       fall: `${9 + Math.random() * 6}s`,

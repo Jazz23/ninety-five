@@ -136,7 +136,7 @@ export function playChange(was: View, now: View) {
   } else if (now.busy && !was.busy) play("scoring");
 }
 
-// Every button and link pops (X, Leave and Back home buttons lower), and every text box ticks.
+// Every button and link pops (X, minus, Leave and Back home buttons lower), and every text box ticks.
 document.addEventListener("click", (e) => {
   const pressed = (e.target as Element).closest("a, button, summary");
   if (pressed) bubble(pressed.matches(".help-x, .back")).catch(() => {});
