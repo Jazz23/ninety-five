@@ -481,7 +481,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
   });
   return (
     <aside className="panel" aria-label="Players">
-      <div className="panel-head"><span>{v.phase === "lobby" ? `${v.players.length}/${MAX_PLAYERS} players` : v.code}</span></div>
+      <div className="panel-head" style={v.phase === "lobby" ? undefined : { justifyContent: "center" }}><span>{v.phase === "lobby" ? `${v.players.length}/${MAX_PLAYERS} players` : `Room ${v.code}`}</span></div>
       <ul className="players" ref={list}>
         {ranked.map((p) => (
           <li key={p.id} className={p.connected ? "" : "off"}>
@@ -511,7 +511,12 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
         >
           <label htmlFor="rename" className="sr" style={{ position: "absolute", left: -9999 }}>New name</label>
           <input id="rename" className="field" style={{ height: 44, fontSize: 16 /* under 16, iPhones zoom in on it */ }} maxLength={20} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditFrom(null)} />
-          <button className="btn small">Yep</button>
+          <button className="btn small" aria-label="Save name">
+            {/* drawn, chunky like Kaph's letters; the -3px undoes the button's top padding, which is for Kaph text */}
+            <svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true" style={{ display: "block", margin: "-3px auto 0" }}>
+              <path d="M3.5 9.5 8.5 14 18.5 4" fill="none" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
+            </svg>
+          </button>
         </form>
       ) : (
         <button className="btn small" onClick={() => (setDraft(myName ?? ""), setEditFrom(myName ?? null))}>
