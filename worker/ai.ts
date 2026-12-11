@@ -1,6 +1,7 @@
 // AI calls through OpenRouter: Jev (TypeSafe's decisions model) scores clues and checks guesses.
 
 import { GATE, SLOPE } from "./calibration.ts";
+import { mayBeLongerName } from "./game.ts";
 
 export const JEV_MODEL = "typesafe/jev-1.14";
 const BASE = "https://openrouter.ai/api";
@@ -150,10 +151,18 @@ export const longerNameQuestion = (guess: string, hidden: string) =>
   `like "bathtub" for "bath" or "telephone" for "phone"? ` +
   `It does not count if it is only one particular kind of it ("cheeseburger" for "burger"), a different thing ("bathroom" for "bath", "carpet" for "car"), or a word that only happens to contain the letters ("million" for "lion").`;
 
-/** Which of these guesses (playerId → guess) are just longer names for the hidden word. */
-export async function longerNames(env: AiEnv, hidden: string, guesses: [string, string][]) {
-  const ps = await jev(env, guesses.map(([, guess]) => longerNameQuestion(guess, hidden)));
-  return new Set(guesses.filter((_, i) => ps[i] >= 0.5).map(([id]) => id));
+export const spellingQuestion = (guess: string, hidden: string) =>
+  `Are "${guess}" and "${hidden}" two accepted spellings of the very same English word, like "donut" and "doughnut", "grey" and "gray", or "yogurt" and "yoghurt"? ` +
+  `It does not count if they are synonyms ("couch" and "sofa"), different words that look or sound alike ("flour" and "flower"), singular and plural ("apple" and "apples"), or if either one is a misspelling.`;
+
+/** Which of these guesses (playerId → guess) are the hidden word spelled differently, or just a longer name for it. */
+export async function sameThings(env: AiEnv, hidden: string, guesses: [string, string][]) {
+  const asked = guesses.flatMap(([id, guess]) => {
+    const spelling = { id, q: spellingQuestion(guess, hidden) };
+    return mayBeLongerName(guess, hidden) ? [spelling, { id, q: longerNameQuestion(guess, hidden) }] : [spelling];
+  });
+  const ps = await jev(env, asked.map((a) => a.q));
+  return new Set(asked.filter((_, i) => ps[i] >= 0.5).map((a) => a.id));
 }
 
 export async function isNoun(env: AiEnv, word: string) {

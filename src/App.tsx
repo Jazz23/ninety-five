@@ -17,6 +17,7 @@ const SITE = "https://hit-ninety-five.com"; // also in public/robots.txt and sit
 function go(path: string) {
   history.pushState(null, "", path);
   dispatchEvent(new PopStateEvent("popstate"));
+  scrollTo(0, 0);
 }
 
 function usePath() {
@@ -41,7 +42,7 @@ export default function App() {
         ? <meta name="robots" content="noindex" />
         : <link rel="canonical" href={`${SITE}${path === "/privacy" ? "/privacy" : "/"}`} />}
       {code ? <RoomGate code={code} /> : path === "/signin" ? <SignIn /> : path === "/privacy" ? <Privacy /> : <Landing />}
-      {!code && path !== "/privacy" && <footer className="foot"><a href="/privacy">Privacy policy</a></footer>}
+      {!code && path !== "/privacy" && <footer className="foot"><a href="/privacy" onClick={(e) => (e.preventDefault(), go("/privacy"))}>Privacy policy</a></footer>}
     </>
   );
 }
@@ -101,7 +102,7 @@ function SignIn() {
         <p>Optional. Every game works without an account.</p>
         {failed && <p role="alert" style={{ color: "var(--bad)" }}>Google sign-in didn’t finish. Try again?</p>}
         <a className="btn" href="/auth/google" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Sign in with Google</a>
-        <button type="button" className="btn small" onClick={() => go("/")}>Back home</button>
+        <button type="button" className="btn small back" onClick={() => go("/")}>Back home</button>
       </div>
     </main>
   );
@@ -324,7 +325,7 @@ function RoomGate({ code }: { code: string }) {
         >
           <h2 style={{ fontSize: "clamp(16px, 5vw, 30px)", whiteSpace: "nowrap", color: "var(--accent)" }}><label htmlFor="nm" style={{ font: "inherit", color: "inherit" }}>What’s your name?</label></h2>
           <input id="nm" className="field" style={{ flex: "none" }} maxLength={20} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-          <button className="btn">Join room {code}</button>
+          <button className="btn" disabled={!name.trim()}>Join room {code}</button>
         </form>
       </main>
     );
@@ -389,7 +390,7 @@ function Room({ code, name, onRename }: { code: string; name: string; onRename: 
         <div className="panel join" style={{ width: "fit-content", maxWidth: "100%", margin: "0 auto" }}>
           <h2 role="alert" style={{ fontSize: "clamp(20px, 5vw, 28px)", color: "var(--accent)" }}>{fatal}</h2>
           {/taken/.test(fatal) && <button className="btn" onClick={onRename}>Pick another name</button>}
-          <button className="btn" onClick={() => go("/")}>Back home</button>
+          <button className="btn back" onClick={() => go("/")}>Back home</button>
         </div>
       </main>
     );
@@ -480,7 +481,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
   });
   return (
     <aside className="panel" aria-label="Players">
-      {v.phase === "lobby" && <div className="panel-head"><span>{v.players.length}/{MAX_PLAYERS} players</span></div>}
+      <div className="panel-head"><span>{v.phase === "lobby" ? `${v.players.length}/${MAX_PLAYERS} players` : v.code}</span></div>
       <ul className="players" ref={list}>
         {ranked.map((p) => (
           <li key={p.id} className={p.connected ? "" : "off"}>
@@ -501,7 +502,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
       {editing ? (
         <form
           className="row"
-          style={{ gap: 6 }}
+          style={{ gap: 6, flexWrap: "nowrap" }}
           onSubmit={(e) => {
             e.preventDefault();
             if (draft.trim() && draft.trim() !== myName) send({ t: "rename", name: draft });
@@ -510,7 +511,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
         >
           <label htmlFor="rename" className="sr" style={{ position: "absolute", left: -9999 }}>New name</label>
           <input id="rename" className="field" style={{ height: 44, fontSize: 16 /* under 16, iPhones zoom in on it */ }} maxLength={20} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditFrom(null)} />
-          <button className="btn small">Save</button>
+          <button className="btn small">Yep</button>
         </form>
       ) : (
         <button className="btn small" onClick={() => (setDraft(myName ?? ""), setEditFrom(myName ?? null))}>
@@ -522,7 +523,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
           Skip absent dealer’s turn
         </button>
       )}
-      {v.phase !== "lobby" && <button className="btn small" onClick={() => go("/")}>Leave</button>}
+      {v.phase !== "lobby" && <button className="btn small back" onClick={() => go("/")}>Leave</button>}
     </aside>
   );
 }
@@ -558,7 +559,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
         ) : (
           <p className="muted dots" style={{ color: "var(--accent)" }}>Waiting for {nameOf(v, v.creatorId)} to start</p>
         )}
-        <button className="btn small" onClick={() => (send({ t: "leave" }), go("/"))}>Leave</button>
+        <button className="btn small back" onClick={() => (send({ t: "leave" }), go("/"))}>Leave</button>
       </div>
     </section>
   );
@@ -617,7 +618,7 @@ function Table({ v, send }: { v: View; send: Send }) {
           <span>{isHost ? "You’re the dealer!" : `${host.name} is the dealer!`}</span>
           <span>{round.clues.length}/{MAX_CLUES} clues</span>
         </div>
-        <div className="secret" role="status">
+        <div className={`secret${v.phase === "roundEnd" && host.hidden ? " glow" : ""}`} role="status">
           <b>{host.hidden ?? "???"}</b>
           <span>Hidden word</span>
         </div>
@@ -673,7 +674,7 @@ function Table({ v, send }: { v: View; send: Send }) {
               {!isHost ? (
                 <p className="banner big note"><span className="dots">Waiting for {host.name} to continue</span></p>
               ) : (
-              <button className="btn" onClick={() => send({ t: "next" })}>Continue</button>
+              <button className="btn glow" onClick={() => send({ t: "next" })}>Continue</button>
               )}
             </div>
           </div>
@@ -779,7 +780,7 @@ function Over({ v, send }: { v: View; send: Send }) {
       </div>
       <div className="row" style={{ justifyContent: "center" }}>
         <button className="btn" onClick={() => send({ t: "again" })}>Play again</button>
-        <button className="btn" onClick={() => go("/")}>Back home</button>
+        <button className="btn back" onClick={() => go("/")}>Back home</button>
       </div>
     </section>
   );

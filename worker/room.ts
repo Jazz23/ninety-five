@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import nounsText from "../NOUNS.txt?raw";
-import { isNoun, longerNames, scoreClue } from "./ai.ts";
+import { isNoun, sameThings, scoreClue } from "./ai.ts";
 import * as g from "./game.ts";
 
 const NOUNS = g.parseNouns(nounsText);
@@ -171,26 +171,26 @@ export class Room extends DurableObject<Env> {
     return g.guess(s, id, word);
   }
 
-  /** Scores the round once every connected guesser is in. Guesses must be exact or a longer name for the same thing. */
+  /** Scores the round once every connected guesser is in. Guesses must be the hidden word, however it is spelled, or a longer name for the same thing. */
   private async judge() {
     const s = this.s!;
     const at = this.where();
     const hidden = g.host(s)!.hidden!;
     const entries = Object.entries(s.pending);
-    const unsure = entries.filter(([, w]) => g.mayBeLongerName(w, hidden));
-    let longer = new Set<string>();
+    const unsure = entries.filter(([, w]) => !g.sameWord(w, hidden)); // plurals are wrong, exact guesses right
+    let same = new Set<string>();
     if (unsure.length) {
       s.busy = true;
       this.broadcast();
       try {
-        longer = await longerNames(this.env, hidden, unsure).catch(() => longerNames(this.env, hidden, unsure));
+        same = await sameThings(this.env, hidden, unsure).catch(() => sameThings(this.env, hidden, unsure));
       } catch (e) {
         console.error("guess judging failed, using exact match", e);
       }
       if (this.where() !== at) return; // turn was skipped meanwhile
       s.busy = false;
     }
-    g.resolveRound(s, Object.fromEntries(entries.map(([pid, w]) => [pid, g.exactGuess(w, hidden) || longer.has(pid)])));
+    g.resolveRound(s, Object.fromEntries(entries.map(([pid, w]) => [pid, g.exactGuess(w, hidden) || same.has(pid)])));
   }
 
   private where() {

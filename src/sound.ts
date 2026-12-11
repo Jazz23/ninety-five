@@ -2,7 +2,7 @@
 import popUrl from "./pop.wav"; // a mouth pop: CC0, trimmed from https://freesound.org/s/258269
 import type { View } from "../worker/game";
 
-/** One note: pitch (Hz), start and length (seconds), and optionally a pitch to slide to, a wave shape and a loudness. */
+/** One note: pitch (Hz), start and length (seconds), and optionally a pitch to slide to, a wave shape and a volume relative to the rest of its sound. */
 type Note = { f: number; at?: number; len: number; to?: number; type?: OscillatorType; vol?: number };
 
 /** Evenly spaced notes. */
@@ -10,19 +10,25 @@ const run = (freqs: number[], gap: number, len: number, type?: OscillatorType): 
   freqs.map((f, i) => ({ f, at: i * gap, len, type }));
 
 const SOUNDS = {
-  type: [{ f: 900, len: 0.025, type: "triangle", vol: 0.25 }],
+  type: [{ f: 900, len: 0.025, type: "triangle" }],
   join: run([440, 660], 0.09, 0.14),
   leave: run([520, 350], 0.09, 0.14),
   deal: run([392, 523, 659], 0.07, 0.12, "triangle"),
-  scoring: [{ f: 300, to: 380, len: 0.12, vol: 0.5 }],
+  scoring: [{ f: 300, to: 380, len: 0.12 }],
   guess: run([600, 800], 0.06, 0.08, "triangle"),
-  hit: run([523, 659, 784, 1047, 784, 1047], 0.09, 0.16, "square").map((n) => ({ ...n, vol: 0.4 })),
+  hit: run([523, 659, 784, 1047, 784, 1047], 0.09, 0.16, "square"),
   win: run([523, 659, 784, 1047], 0.11, 0.25, "triangle"),
   lose: run([392, 349, 294], 0.16, 0.24, "triangle"),
-  fanfare: [...run([523, 523, 523, 698, 880], 0.13, 0.18, "triangle"), ...[698, 880, 1047].map((f): Note => ({ f, at: 0.68, len: 0.8, type: "triangle" }))],
+  fanfare: [...run([523, 523, 523, 698, 880], 0.13, 0.18, "triangle"), ...[698, 880, 1047].map((f): Note => ({ f, at: 0.68, len: 0.8, type: "triangle", vol: 0.35 }))],
   error: run([180, 140], 0.11, 0.12, "sawtooth"),
   pop: [{ f: 900, to: 120, len: 0.12 }, ...run([1300, 1700, 1500], 0.035, 0.05, "triangle")],
 } satisfies Record<string, Note[]>;
+
+// Peak gains that make each sound about as loud as the button pop: matched on its loudest 100 ms, A-weighted.
+const GAINS: Record<keyof typeof SOUNDS, number> = {
+  type: 0.18, join: 0.062, leave: 0.069, deal: 0.068, scoring: 0.139, guess: 0.076,
+  hit: 0.029, win: 0.049, lose: 0.093, fanfare: 0.05, error: 0.155, pop: 0.045,
+};
 
 let ac: AudioContext | undefined;
 // Read fresh each time, so muting also covers the game's other open tabs.
@@ -38,7 +44,12 @@ export function setMuted(m: boolean) {
 function audio() {
   // Browsers block sound until the first click; without this, earlier sounds would pile up and all play then.
   if (muted() || !navigator.userActivation?.hasBeenActive) return null;
-  ac ??= new AudioContext();
+  if (!ac) {
+    // Otherwise an iPhone's silent switch mutes the game; the Sound button is what turns it off.
+    const session = (navigator as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = "playback";
+    ac = new AudioContext();
+  }
   if (ac.state !== "running") ac.resume().catch(() => {});
   return ac;
 }
@@ -47,14 +58,14 @@ const popFile = fetch(popUrl).then((r) => r.arrayBuffer());
 popFile.catch(() => {}); // a failed download only means silent buttons
 let popClip: Promise<AudioBuffer> | undefined;
 
-/** The pop for buttons and links. A `rate` below 1 pitches it down. */
-async function bubble(rate: number) {
+/** The pop for buttons and links. Its pitch varies: at or a little above normal, or for the low pop, at or a little below. */
+async function bubble(low: boolean) {
   const ac = audio();
   if (!ac) return;
   popClip ??= popFile.then((file) => ac.decodeAudioData(file));
   const buffer = await popClip;
   const gain = new GainNode(ac, { gain: 0.15 });
-  const clip = new AudioBufferSourceNode(ac, { buffer, playbackRate: rate });
+  const clip = new AudioBufferSourceNode(ac, { buffer, playbackRate: low ? 0.8 - Math.random() * 0.1 : 1 + Math.random() * 0.12 });
   clip.connect(gain).connect(ac.destination);
   clip.start();
 }
@@ -74,13 +85,13 @@ function swish() {
   filter.frequency.exponentialRampToValueAtTime(3500, t + len);
   const gain = ac.createGain();
   gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(0.25, t + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.22, t + 0.08);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
   noise.connect(filter).connect(gain).connect(ac.destination);
   noise.start(t);
 }
 
-function playNotes(notes: Note[]) {
+function playNotes(notes: Note[], volume: number, rate = 1) {
   const ac = audio();
   if (!ac) return;
   for (const { f, at = 0, len, to = f, type = "sine", vol = 1 } of notes) {
@@ -88,10 +99,10 @@ function playNotes(notes: Note[]) {
     const osc = ac.createOscillator();
     const gain = ac.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(f, t);
-    osc.frequency.exponentialRampToValueAtTime(to, t + len);
+    osc.frequency.setValueAtTime(f * rate, t);
+    osc.frequency.exponentialRampToValueAtTime(to * rate, t + len);
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.12 * vol, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(volume * vol, t + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
     osc.connect(gain).connect(ac.destination);
     osc.start(t);
@@ -99,7 +110,7 @@ function playNotes(notes: Note[]) {
   }
 }
 
-export const play = (name: keyof typeof SOUNDS) => playNotes(SOUNDS[name]);
+export const play = (name: keyof typeof SOUNDS, rate?: number) => playNotes(SOUNDS[name], GAINS[name], rate);
 
 /** Plays whatever changed between two room states. */
 export function playChange(was: View, now: View) {
@@ -121,16 +132,16 @@ export function playChange(was: View, now: View) {
   const clues = (v: View) => v.rounds[v.rounds.length - 1]?.clues ?? [];
   if (clues(now).length > clues(was).length) {
     // the higher the score, the higher the slide
-    playNotes([{ f: 220, to: 220 + clues(now).at(-1)!.score * 7, len: 0.35, type: "triangle" }]);
+    playNotes([{ f: 220, to: 220 + clues(now).at(-1)!.score * 7, len: 0.35, type: "triangle" }], 0.12);
   } else if (now.busy && !was.busy) play("scoring");
 }
 
-// Every button and link pops (X buttons a little lower), and every text box ticks.
+// Every button and link pops (X, Leave and Back home buttons lower), and every text box ticks.
 document.addEventListener("click", (e) => {
   const pressed = (e.target as Element).closest("a, button, summary");
-  if (pressed) bubble(pressed.matches(".help-x") ? 0.8 : 1).catch(() => {});
+  if (pressed) bubble(pressed.matches(".help-x, .back")).catch(() => {});
 });
-document.addEventListener("input", () => play("type"));
+document.addEventListener("input", () => play("type", 1 - Math.random() * 0.15));
 
 // Cards swish as they slide in (the slide-in animation in index.css); several at once make one swish.
 let swished = -Infinity;
