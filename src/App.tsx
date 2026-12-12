@@ -625,7 +625,7 @@ function Table({ v, send }: { v: View; send: Send }) {
           <span>{isHost ? "You’re the dealer!" : `${host.name} is the dealer!`}</span>
           <span>{round.clues.length}/{MAX_CLUES} clues</span>
         </div>
-        <div className={`secret${v.phase === "roundEnd" && host.hidden ? " glow" : ""}`} role="status">
+        <div className={`secret${revealed ? " glow" : ""}`} role="status">
           <b>{host.hidden ?? "???"}</b>
           <span>Hidden word{revealed && " revealed"}</span>
         </div>
@@ -830,7 +830,7 @@ function Confetti() {
         // up to 10px off still counts: the pieces are small and moving
         if (e.clientX > r.left - 10 && e.clientX < r.right + 10 && e.clientY > r.top - 10 && e.clientY < r.bottom + 10) {
           el.classList.add("popped");
-          play("pop");
+          play("pop", 1 + Math.random() * 0.12); // at or a little above normal pitch
           explode(layer.current!, (r.left + r.right) / 2, (r.top + r.bottom) / 2, piece.style.background);
         }
       }
