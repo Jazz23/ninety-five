@@ -60,7 +60,7 @@ function Header({ inGame }: { inGame: boolean }) {
   };
   return (
     <header className="wrap top">
-      <a className="brand" href="/" onClick={(e) => (e.preventDefault(), go("/"))}>
+      <a className="brand" href="/" onClick={(e) => (e.preventDefault(), location.pathname === "/" ? dropConfetti() : go("/"))}>
         <span className="chip">HIT</span>
         <span className="name">95</span>
       </a>
@@ -219,7 +219,7 @@ function Landing() {
     <main>
       <section className="wrap hero" id="top">
         <div className="stack" style={{ gap: 22, textAlign: "center" }}>
-          <h1 onClick={(e) => dropConfetti(e.clientX)}>
+          <h1>
             Can you
             <br />
             hit 95?
@@ -775,7 +775,7 @@ function Over({ v, send }: { v: View; send: Send }) {
     <section className="stack" style={{ gap: 24 }}>
       <Confetti />
       <h2 style={{ fontSize: "clamp(26px, 6vw, 64px)", color: "var(--accent)", textAlign: "center" }}>{names.join(" & ")} {names.length > 1 ? "tie!" : "wins!"}</h2>
-      <div className="sheet" style={{ transform: "none" }}>
+      <div className="sheet" style={{ transform: "none", width: "100%", maxWidth: 440, marginInline: "auto" }}>
         <table>
           <caption>Final scores</caption>
           <tbody>
@@ -795,19 +795,41 @@ function Over({ v, send }: { v: View; send: Send }) {
 
 const CONFETTI_COLORS = ["#f2b33d", "#f28b6b", "#5ec2a0", "#6fa8ff", "#e58bd0", "#efdfbf"];
 
-/** Drops a single piece of victory confetti from the top of the screen, above x. */
-function dropConfetti(x: number) {
+// The layer pieces dropped by dropConfetti fall in. Made on the first drop; it ignores the pointer like the victory layer.
+let dropLayer: HTMLDivElement | null = null;
+
+/** Drops a single piece of victory confetti from the top of the screen at a random spot. It pops when pressed, just like on the victory screen. */
+function dropConfetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const layer = document.createElement("div");
-  layer.className = "confetti";
+  if (!dropLayer) {
+    const layer = (dropLayer = document.createElement("div"));
+    layer.className = "confetti";
+    layer.setAttribute("aria-hidden", "true");
+    document.body.append(layer);
+    addEventListener("pointerdown", (e) => popConfetti(layer, e));
+  }
   const span = document.createElement("span");
-  Object.assign(span.style, { left: `${x - 4}px`, animationDuration: `${9 + Math.random() * 6}s`, animationIterationCount: "1" });
+  Object.assign(span.style, { left: `${Math.random() * 100}%`, animationDuration: `${9 + Math.random() * 6}s`, animationIterationCount: "1" });
   const piece = document.createElement("i");
   piece.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
   span.append(piece);
-  span.onanimationend = (e) => e.target === span && layer.remove();
-  layer.append(span);
-  document.body.append(layer);
+  span.onanimationend = (e) => e.target === span && span.remove();
+  dropLayer.append(span);
+}
+
+/** Pops every unpopped piece of confetti in the layer under the press into shards. */
+function popConfetti(layer: HTMLElement, e: PointerEvent) {
+  if ((e.target as Element).closest("a, button, dialog")) return;
+  for (const el of layer.querySelectorAll("span:not(.popped)")) {
+    const piece = el.firstElementChild as HTMLElement;
+    const r = piece.getBoundingClientRect();
+    // up to 10px off still counts: the pieces are small and moving
+    if (e.clientX > r.left - 10 && e.clientX < r.right + 10 && e.clientY > r.top - 10 && e.clientY < r.bottom + 10) {
+      el.classList.add("popped");
+      play("pop", 1 + Math.random() * 0.12); // at or a little above normal pitch
+      explode(layer, (r.left + r.right) / 2, (r.top + r.bottom) / 2, piece.style.background);
+    }
+  }
 }
 
 /** Throws little pieces of confetti out from a point in the layer. */
@@ -837,19 +859,7 @@ function Confetti() {
     })),
   );
   useEffect(() => {
-    const press = (e: PointerEvent) => {
-      if ((e.target as Element).closest("a, button, dialog")) return;
-      for (const el of layer.current!.querySelectorAll("span:not(.popped)")) {
-        const piece = el.firstElementChild as HTMLElement;
-        const r = piece.getBoundingClientRect();
-        // up to 10px off still counts: the pieces are small and moving
-        if (e.clientX > r.left - 10 && e.clientX < r.right + 10 && e.clientY > r.top - 10 && e.clientY < r.bottom + 10) {
-          el.classList.add("popped");
-          play("pop", 1 + Math.random() * 0.12); // at or a little above normal pitch
-          explode(layer.current!, (r.left + r.right) / 2, (r.top + r.bottom) / 2, piece.style.background);
-        }
-      }
-    };
+    const press = (e: PointerEvent) => popConfetti(layer.current!, e);
     addEventListener("pointerdown", press);
     return () => removeEventListener("pointerdown", press);
   }, []);
