@@ -300,7 +300,7 @@ function HowSteps() {
       <Step title="1: Dealer time!">The Dealer is chosen! The Dealer is given 3 words and gets to pick their favorite!</Step>
       <Step title="2: Clue time!">
         The Dealer gives clues to their word. Clue Time ends once the Dealer gives a clue that hits 95% or more OR the
-        Dealer runs out of clues - they only have 10! If the Dealer runs out, they lose and each player gets a point!
+        Dealer runs out of clues - they only have 10! If the Dealer runs out, they lose and each player gets 2 points!
       </Step>
       <Step title="3: Guess time!">
         If the Dealer hits 95% or more, the players have to guess the Dealer’s word. Whoever guesses right gets a point and
@@ -612,7 +612,7 @@ function Picking({ v, me, send }: { v: View; me: View["players"][number]; send: 
   if (v.me !== v.hostId)
     return (
       <section className="panel">
-        <p className="banner big note"><span className="dots">{nameOf(v, v.hostId)} is picking a hidden word</span></p>
+        <p className="banner big note"><span className="dots">{nameOf(v, v.hostId)} is thinking</span></p>
       </section>
     );
   return (
