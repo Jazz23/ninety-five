@@ -275,6 +275,9 @@ button, a, summary, input { touch-action: manipulation; }
   .wrap { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
   .top { padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: 14px; }
   .brand .chip, .brand .name { font-size: 24px; }
+  .top { flex-direction: column; justify-content: center; gap: 4px; } /* logo centered, nav centered under it */
+  .nav { justify-content: center; }
+  .join label { text-align: center; }
   .panel { padding: 16px; gap: 14px; border-radius: 14px; }
   .room { gap: 16px; }
   .room > .stack, .room > .stack > .stack { gap: 16px !important; }

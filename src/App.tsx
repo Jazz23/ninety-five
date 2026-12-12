@@ -315,7 +315,7 @@ function RoomGate({ code }: { code: string }) {
           }}
         >
           <h2 style={{ fontSize: "clamp(16px, 5vw, 30px)", whiteSpace: "nowrap", color: "var(--accent)" }}><label htmlFor="nm" style={{ font: "inherit", color: "inherit" }}>What’s your name?</label></h2>
-          <input id="nm" className="field" style={{ flex: "none" }} maxLength={20} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+          <input id="nm" className="field" style={{ flex: "none" }} maxLength={13} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
           <button className="btn" disabled={!name.trim()}>Join room {code}</button>
         </form>
       </main>
@@ -409,9 +409,6 @@ function Room({ code, name, onRename }: { code: string; name: string; onRename: 
 }
 
 const nameOf = (v: View, id: string | null) => v.players.find((p) => p.id === id)?.name ?? "?";
-
-/** A name cut to its first 13 letters and a dash, for "Waiting on ..." lines. */
-const short = (name: string) => (name.length > 13 ? `${name.slice(0, 13)}-` : name);
 
 /** Whether the dealer's word is shown to everyone. Otherwise the dealer goes again and the word stays hidden. */
 function isRevealed(v: View) {
@@ -512,7 +509,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
           }}
         >
           <label htmlFor="rename" className="sr" style={{ position: "absolute", left: -9999 }}>New name</label>
-          <input id="rename" className="field" style={{ height: 44, fontSize: 16 /* under 16, iPhones zoom in on it */ }} maxLength={20} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditFrom(null)} />
+          <input id="rename" className="field" style={{ height: 44, fontSize: 16 /* under 16, iPhones zoom in on it */ }} maxLength={13} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditFrom(null)} />
           <button className="btn small" aria-label="Save name">
             {/* drawn, chunky like Kaph's letters; the -3px undoes the button's top padding, which is for Kaph text */}
             <svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true" style={{ display: "block", margin: "-3px auto 0" }}>
@@ -564,7 +561,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
         {isCreator ? (
           <button className="btn" disabled={v.players.length < 2} onClick={() => send({ t: "start" })}>Start game</button>
         ) : (
-          <p className="muted dots" style={{ color: "var(--accent)" }}>Waiting for {short(nameOf(v, v.creatorId))} to start</p>
+          <p className="muted dots" style={{ color: "var(--accent)" }}>Waiting for {nameOf(v, v.creatorId)} to start</p>
         )}
         <button className="btn small back" onClick={() => (send({ t: "leave" }), go("/"))}>Leave</button>
       </div>
@@ -657,14 +654,14 @@ function Table({ v, send }: { v: View; send: Send }) {
         <div className="table-foot">
           {ending && (isHost
             ? <button className="btn small glow" onClick={() => send({ t: "next" })}>Continue</button>
-            : <p className="banner big note"><span className="dots">Waiting on {short(host.name)}</span></p>)}
+            : <p className="banner big note"><span className="dots">Waiting on {host.name}</span></p>)}
           {past.length > 0 && (
             <details>
               <summary>Previous words</summary>
               <div className="stack">
                 {past.map((r, i) => ({ r, n: i + 1 })).reverse().map(({ r, n }) => (
                   <div key={n} className="stack" style={{ gap: 10 }}>
-                    <p className="eyebrow" style={{ fontFamily: "var(--display)", fontWeight: 400 }}>Try {n}</p>
+                    <p className="eyebrow" style={{ fontFamily: "var(--display)", fontWeight: 400 }}>Turn {n}</p>
                     <ol className="clues">{r.clues.map((c) => <ClueCard key={c.word} clue={c} />)}</ol>
                     <Guesses v={v} round={r} />
                   </div>
@@ -747,7 +744,7 @@ function Over({ v, send }: { v: View; send: Send }) {
         <ul className="players">
           {ranked.map((p) => (
             <li key={p.id} className={p.connected ? "" : "off"}>
-              <span className="nm">{p.name}</span>
+              <span className="nm">{p.name}{!p.connected && " is away"}</span>
               <span className="sc">{p.score}</span>
             </li>
           ))}
