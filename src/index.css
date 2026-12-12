@@ -76,7 +76,7 @@ label { font-size: 14px; font-weight: 600; }
 /* hero */
 .hero { display: flex; flex-wrap: wrap; gap: clamp(40px, 6vw, 64px); align-items: flex-end; padding-bottom: var(--section-gap); }
 .hero > * { flex: 1 1 400px; min-width: 0; }
-.hero h1 { font-size: clamp(48px, 6vw, 72px); line-height: 1; color: var(--accent); cursor: pointer; user-select: none; }
+.hero h1 { font-size: clamp(48px, 6vw, 72px); line-height: 1; color: var(--accent); }
 .hero .lead { font-family: var(--display); text-transform: uppercase; color: var(--ink); font-size: clamp(18px, 2.2vw, 24px); line-height: 1.3; letter-spacing: 0.03em; max-width: 36em; }
 .join { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; max-width: 460px; }
 .join label { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
@@ -98,7 +98,7 @@ aside .panel-head { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .glow::after { animation: none; } }
 
-.clues { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.clues { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
 .clue { position: relative; background: var(--card); color: var(--card-ink); border-radius: 8px; padding: 18px 10px 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 4px 0 var(--shadow); text-align: center; }
 .clue .w { font-family: var(--display); font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; overflow-wrap: anywhere; }
 .clue .bar { position: relative; width: 100%; height: 12px; background: var(--card-line); border-radius: 999px; }
@@ -133,8 +133,24 @@ aside .panel-head { justify-content: center; }
 .sheet th:last-child { font-family: Inter, sans-serif; font-size: 16px; }
 
 /* room */
-.room { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; padding-bottom: 64px; align-items: start; overflow-wrap: anywhere; }
-@media (max-width: 820px) { .room { grid-template-columns: minmax(0, 1fr); } }
+.room { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px 32px; padding-bottom: 64px; align-items: start; overflow-wrap: anywhere; }
+/* in a game: the status line sits over the table only, and the players panel lines up with the tallies */
+.room.game > .status { grid-column: 1; grid-row: 1; }
+.room.game > .stack { grid-column: 1; grid-row: 2; }
+.room.game > aside { grid-column: 2; grid-row: 2; }
+@media (max-width: 820px) {
+  .room { grid-template-columns: minmax(0, 1fr); }
+  .room.game > .status, .room.game > .stack, .room.game > aside { grid-column: auto; grid-row: auto; }
+}
+.status { display: flex; flex-direction: column; gap: 8px; }
+.status h2 { font-size: clamp(22px, 3vw, 32px); letter-spacing: 0.04em; color: var(--accent); }
+.status p { font: 400 clamp(15px, 1.8vw, 20px) var(--display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+/* under the table: earlier words on the left, Continue on the right */
+.table-foot::after { content: ""; display: table; clear: both; }
+.table-foot > .btn, .table-foot > .note { float: right; margin-left: 16px; }
+.table-foot > .btn { min-width: min(300px, 100%); }
+.table-foot > .note { padding-top: 12px; }
+.table-foot details > div { clear: both; }
 .code-big { font-family: var(--display); font-size: clamp(48px, 10vw, 96px); letter-spacing: 0.12em; color: var(--card-ink); background: var(--card); border-radius: 12px; padding: 8px 24px; box-shadow: 0 5px 0 var(--shadow); display: inline-block; }
 .players { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .players li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--felt-dark); }
@@ -155,8 +171,10 @@ aside .panel-head { justify-content: center; }
 .pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
 .pick button { height: 120px; border-radius: 12px; border: 0; font-family: var(--display); font-size: clamp(16px, 2.2vw, 22px); overflow-wrap: anywhere; text-transform: uppercase; cursor: pointer; padding: 8px; }
 .pick button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 4px; }
-.guesses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.guesses .secret { width: auto; align-self: stretch; border-style: solid; background: var(--panel); }
+/* guesses: cream cards like the clues, centered in their panel */
+.guesses { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.guesses .secret { flex: 0 1 200px; width: auto; min-height: 0; padding: 18px 10px 16px; gap: 10px; border: 0; background: var(--card); color: var(--card-ink); box-shadow: 0 4px 0 var(--shadow); }
+.guesses .secret span { font-size: 16px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--card-ink); }
 details summary { cursor: pointer; font: 400 16px var(--display); letter-spacing: 0.06em; text-transform: uppercase; padding: 12px 16px 9px; border-radius: 8px; width: fit-content; }
 details[open] summary { margin-bottom: 16px; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--bad); color: var(--card-ink); padding: 12px 18px; border-radius: 8px; font-weight: 600; box-shadow: 0 4px 0 var(--shadow); z-index: 10; width: max-content; max-width: calc(100vw - 32px); }
@@ -168,9 +186,12 @@ details[open] summary { margin-bottom: 16px; }
 
 
 /* rounds / dealer bonus tallies */
-.progress { display: flex; flex-wrap: wrap; gap: 8px; }
-.tally { display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 6px 10px 4px; border: 3px solid var(--accent); border-radius: 10px; background: var(--panel); }
-.tally b { font: 400 24px var(--display); line-height: 1; color: var(--ink); }
+.progress { display: flex; flex-wrap: wrap; gap: 12px; }
+.tally { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 76px; padding: 10px 12px 6px; border: 3px solid var(--accent); border-radius: 10px; background: var(--panel); }
+.tally b { font: 400 34px var(--display); line-height: 1; color: var(--ink); }
+/* the hidden word fills the rest of the tally row */
+.progress .secret { flex: 1 1 220px; width: auto; min-height: 0; align-self: stretch; background: #0f2721; }
+.progress .secret b { font-size: 26px; }
 .tally small { font-size: 0.55em; }
 .tally span { font: 700 10px var(--label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); }
 
@@ -204,7 +225,8 @@ details[open] summary { margin-bottom: 16px; }
   form.row .btn, .join .row .btn { flex: 1 0 auto; }
   .pick { grid-template-columns: 1fr; gap: 12px; }
   .pick button { height: 76px; }
-  .clues, .guesses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .clues { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guesses .secret { flex-basis: calc(50% - 6px); }
   .clue .w, .guesses .secret b { font-size: 14px; }
 }
 /* at the top on small screens, where the on-screen keyboard can't cover it */
