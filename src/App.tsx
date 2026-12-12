@@ -35,13 +35,20 @@ type User = { email: string } | null;
 export default function App() {
   const path = usePath();
   const code = path.match(/^\/r\/([A-Za-z0-9]{4})$/)?.[1]?.toUpperCase();
+  // the ad ("commercial") page: only the host sees it, between creating a room and the lobby
+  const adCode = path.match(/^\/ad\/([A-Za-z0-9]{4})$/)?.[1]?.toUpperCase();
   return (
     <>
       <Header inGame={!!code} />
-      {code || path === "/signin"
+      {code || adCode || path === "/signin" || path === "/subscribe"
         ? <meta name="robots" content="noindex" />
         : <link rel="canonical" href={`${SITE}${path === "/privacy" ? "/privacy" : "/"}`} />}
-      {code ? <RoomGate code={code} /> : path === "/signin" ? <SignIn /> : path === "/privacy" ? <Privacy /> : <Landing />}
+      {code ? <RoomGate code={code} />
+        : adCode ? <AdPage code={adCode} />
+        : path === "/subscribe" ? <Subscribe />
+        : path === "/signin" ? <SignIn />
+        : path === "/privacy" ? <Privacy />
+        : <Landing />}
       {!code && path !== "/privacy" && <footer className="foot"><a href="/privacy" onClick={(e) => (e.preventDefault(), go("/privacy"))}>Privacy policy</a></footer>}
     </>
   );
@@ -108,6 +115,41 @@ function SignIn() {
   );
 }
 
+/* ---------- Ad ("commercial") page: the host only, between creating a room and the lobby ---------- */
+
+function AdPage({ code }: { code: string }) {
+  return (
+    <main className="wrap">
+      <div className="ad-page">
+        <div className="panel">
+          {/* 16:9, the size of a Google AdSense video ad */}
+          <div className="ad-slot">Under construction</div>
+        </div>
+        <button type="button" className="btn" onClick={() => go("/subscribe")}>Don’t want to see ads?</button>
+        <button type="button" className="btn" onClick={() => go(`/r/${code}`)}>Continue</button>
+      </div>
+    </main>
+  );
+}
+
+/* ---------- Subscription page: reached from the ad page ---------- */
+
+function Subscribe() {
+  return (
+    <main className="wrap">
+      <div className="ad-page">
+        <Step title="Don’t want to see ads?">
+          Thank you for playing! We love this game just as much as you do, but we have to rely on advertisements to keep the
+          site up and running. If you don’t want to see ads, all it takes is one dollar a month. Thank you!
+        </Step>
+        {/* not hooked up yet */}
+        <button type="button" className="btn" disabled>Sign up</button>
+        <button type="button" className="btn" onClick={() => go("/")}>Back home</button>
+      </div>
+    </main>
+  );
+}
+
 /* ---------- Privacy policy (linked from Google's consent screen) ---------- */
 
 function Privacy() {
@@ -166,7 +208,7 @@ function Landing() {
     try {
       const res = await fetch("/api/rooms", { method: "POST" });
       if (!res.ok) throw new Error(await res.text());
-      go(`/r/${(await res.json()).code}`);
+      go(`/ad/${(await res.json()).code}`); // the host sees the ad page first; joiners go straight to /r/
     } catch (e) {
       setErr(`Couldn't start a room: ${(e as Error).message}`);
       setBusy(false);

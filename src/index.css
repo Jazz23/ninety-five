@@ -197,6 +197,10 @@ details .guesses { margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .dots::after { animation: none; } }
 
 
+/* ad page and subscription page: one centered column */
+.ad-page { display: flex; flex-direction: column; gap: 16px; width: min(100%, 560px); margin: 0 auto; }
+.ad-slot { aspect-ratio: 16 / 9; width: 100%; display: grid; place-items: center; background: #000; color: var(--accent); font: 400 clamp(18px, 4vw, 28px) var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
+
 /* rounds / dealer bonus tallies */
 .progress { display: flex; flex-wrap: wrap; gap: 12px; }
 .tally { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 76px; padding: 10px 12px 6px; border: 3px solid var(--accent); border-radius: 10px; background: var(--panel); }
