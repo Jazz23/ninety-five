@@ -410,6 +410,9 @@ function Room({ code, name, onRename }: { code: string; name: string; onRename: 
 
 const nameOf = (v: View, id: string | null) => v.players.find((p) => p.id === id)?.name ?? "?";
 
+/** A name cut to its first 13 letters and a dash, for "Waiting on ..." lines. */
+const short = (name: string) => (name.length > 13 ? `${name.slice(0, 13)}-` : name);
+
 /** Whether the dealer's word is shown to everyone. Otherwise the dealer goes again and the word stays hidden. */
 function isRevealed(v: View) {
   const round = v.rounds[v.rounds.length - 1];
@@ -452,6 +455,8 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
   const hostGone = v.hostId && !v.players.find((p) => p.id === v.hostId)?.connected;
   const ranked = v.phase === "lobby" ? v.players : [...v.players].sort((a, b) => b.score - a.score);
   const myName = v.players.find((p) => p.id === v.me)?.name;
+  // Once the guesses are revealed, each guesser is labeled Correct or Wrong instead of Player.
+  const results = v.phase === "roundEnd" ? new Map(v.rounds[v.rounds.length - 1]?.guesses.map((g) => [g.playerId, g.correct])) : undefined;
   // The name being edited; the editor closes itself once the server accepts a new name.
   const [editFrom, setEditFrom] = useState<string | null>(null);
   const editing = editFrom !== null && editFrom === myName;
@@ -489,8 +494,9 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
               <button className="btn tiny" aria-label={`Kick ${p.name}`} onClick={() => send({ t: "kick", id: p.id })}>Kick</button>
             )}
             {v.phase === "guessing" && p.id !== v.hostId && <span className="pill">{p.guessed ? "Guessed" : "Thinking"}</span>}
+            {p.id !== v.hostId && results?.has(p.id) && (results.get(p.id) ? <span className="pill good">Correct</span> : <span className="pill bad">Wrong</span>)}
             {/* everyone without another label is a plain player */}
-            {p.id !== v.hostId && v.phase !== "guessing" && !(v.phase === "lobby" && p.id === v.creatorId) && <span className="pill">Player</span>}
+            {p.id !== v.hostId && v.phase !== "guessing" && !results?.has(p.id) && !(v.phase === "lobby" && p.id === v.creatorId) && <span className="pill">Player</span>}
             {v.phase !== "lobby" && <Score score={p.score} />}
           </li>
         ))}
@@ -558,7 +564,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
         {isCreator ? (
           <button className="btn" disabled={v.players.length < 2} onClick={() => send({ t: "start" })}>Start game</button>
         ) : (
-          <p className="muted dots" style={{ color: "var(--accent)" }}>Waiting for {nameOf(v, v.creatorId)} to start</p>
+          <p className="muted dots" style={{ color: "var(--accent)" }}>Waiting for {short(nameOf(v, v.creatorId))} to start</p>
         )}
         <button className="btn small back" onClick={() => (send({ t: "leave" }), go("/"))}>Leave</button>
       </div>
@@ -636,7 +642,7 @@ function Table({ v, send }: { v: View; send: Send }) {
       {(v.phase === "guessing" || (ending && round.guesses.length > 0)) && (
         <div className="panel">
           {ending ? (
-            <Guesses v={v} round={round} />
+            <Guesses v={v} round={round} stamped />
           ) : isHost ? (
             <p className="thinking"><span className="dots">The players are thinking</span></p>
           ) : v.myGuess ? (
@@ -650,8 +656,8 @@ function Table({ v, send }: { v: View; send: Send }) {
       {(ending || past.length > 0) && (
         <div className="table-foot">
           {ending && (isHost
-            ? <button className="btn glow" onClick={() => send({ t: "next" })}>Continue</button>
-            : <p className="banner big note"><span className="dots">Waiting on {host.name} to continue</span></p>)}
+            ? <button className="btn small glow" onClick={() => send({ t: "next" })}>Continue</button>
+            : <p className="banner big note"><span className="dots">Waiting on {short(host.name)}</span></p>)}
           {past.length > 0 && (
             <details>
               <summary>Previous words</summary>
@@ -672,13 +678,19 @@ function Table({ v, send }: { v: View; send: Send }) {
   );
 }
 
-function Guesses({ v, round }: { v: View; round: View["rounds"][number] }) {
+/** The guess cards. Stamped (the reveal), each gets a green check if right, or a red X and a tilt if wrong. */
+function Guesses({ v, round, stamped }: { v: View; round: View["rounds"][number]; stamped?: boolean }) {
   return (
     <ul className="guesses" aria-label="Guesses">
       {round.guesses.map((g) => (
-        <li key={g.playerId} className="secret">
+        <li key={g.playerId} className={`secret${stamped ? (g.correct ? " right" : " wrong") : ""}`}>
           <b>{g.guess}</b>
           <span>{g.playerId === v.me ? "You" : nameOf(v, g.playerId)}</span>
+          {stamped && (
+            <svg className="stamp" viewBox="0 0 48 48" role="img" aria-label={g.correct ? "Right" : "Wrong"}>
+              <path d={g.correct ? "M9 25 19 35 39 12" : "M11 11 37 37M37 11 11 37"} fill="none" stroke="currentColor" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
         </li>
       ))}
     </ul>

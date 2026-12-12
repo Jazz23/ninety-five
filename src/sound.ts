@@ -91,6 +91,26 @@ function swish() {
   noise.start(t);
 }
 
+/** A rubber stamp hitting the table: a low thud under a short, muffled smack. Made here, so there's no license to worry about.
+ * Its peaks are set to sit at about the loudness of the other sounds. */
+function stamp() {
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime;
+  const len = 0.12;
+  const buffer = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const noise = new AudioBufferSourceNode(ac, { buffer });
+  const filter = new BiquadFilterNode(ac, { type: "lowpass", frequency: 1800, Q: 0.7 });
+  const smack = ac.createGain();
+  smack.gain.setValueAtTime(0.16, t);
+  smack.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  noise.connect(filter).connect(smack).connect(ac.destination);
+  noise.start(t);
+  playNotes([{ f: 170, to: 55, len: 0.16 }], 0.3);
+}
+
 function playNotes(notes: Note[], volume: number, rate = 1) {
   const ac = audio();
   if (!ac) return;
@@ -149,6 +169,14 @@ document.addEventListener("animationstart", (e) => {
   if (e.animationName !== "slide-in" || e.timeStamp - swished < 100) return;
   swished = e.timeStamp;
   swish();
+});
+
+// Guess cards get stamped right or wrong at the reveal (the stamp animation in index.css); several at once make one thud.
+let stamped = -Infinity;
+document.addEventListener("animationstart", (e) => {
+  if (!e.animationName.startsWith("stamp") || e.timeStamp - stamped < 100) return;
+  stamped = e.timeStamp;
+  stamp();
 });
 
 // In development, editing this file would leave the old copy's listeners playing alongside the new ones.
