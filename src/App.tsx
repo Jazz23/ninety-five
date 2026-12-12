@@ -219,7 +219,7 @@ function Landing() {
     <main>
       <section className="wrap hero" id="top">
         <div className="stack" style={{ gap: 22, textAlign: "center" }}>
-          <h1>
+          <h1 onClick={(e) => dropConfetti(e.clientX)}>
             Can you
             <br />
             hit 95?
@@ -794,6 +794,21 @@ function Over({ v, send }: { v: View; send: Send }) {
 }
 
 const CONFETTI_COLORS = ["#f2b33d", "#f28b6b", "#5ec2a0", "#6fa8ff", "#e58bd0", "#efdfbf"];
+
+/** Drops a single piece of victory confetti from the top of the screen, above x. */
+function dropConfetti(x: number) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layer = document.createElement("div");
+  layer.className = "confetti";
+  const span = document.createElement("span");
+  Object.assign(span.style, { left: `${x - 4}px`, animationDuration: `${9 + Math.random() * 6}s`, animationIterationCount: "1" });
+  const piece = document.createElement("i");
+  piece.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+  span.append(piece);
+  span.onanimationend = (e) => e.target === span && layer.remove();
+  layer.append(span);
+  document.body.append(layer);
+}
 
 /** Throws little pieces of confetti out from a point in the layer. */
 function explode(layer: HTMLElement, x: number, y: number, color: string) {
