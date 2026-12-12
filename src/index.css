@@ -184,6 +184,11 @@ details[open] summary { margin-bottom: 16px; }
 .wrong .stamp { color: var(--bad); }
 @keyframes stamp { from { transform: scale(2.6) rotate(-20deg); opacity: 0; } 70% { transform: scale(0.9); opacity: 1; } }
 @keyframes stamp-still { from { opacity: 0; } }
+/* in Previous words the stamps are already there: no slam, no tilt animation, no thud (the sound rides the animation),
+   and the cards sit a little lower so the X clears the clue cards above */
+details .stamp { animation: none; }
+details .guesses .secret.wrong { transition: none; }
+details .guesses { margin-top: 12px; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--bad); color: var(--card-ink); padding: 12px 18px; border-radius: 8px; font-weight: 600; box-shadow: 0 4px 0 var(--shadow); z-index: 10; width: max-content; max-width: calc(100vw - 32px); }
 /* dots appear one at a time: reveal 0, 1, 2, then 3 of "..." */
 .dots { padding-right: 1.4em; } /* room for the dots, so they never wrap to a line of their own */
