@@ -123,7 +123,7 @@ function AdPage({ code }: { code: string }) {
           <div className="ad-slot">Under construction</div>
         </div>
         <button type="button" className="btn" onClick={() => go("/subscribe")}>Don’t want to see ads?</button>
-        <button type="button" className="btn" onClick={() => go(`/r/${code}`)}>Continue</button>
+        <button type="button" className="btn" onClick={() => go(`/r/${code}`)}>Continue to game</button>
       </div>
     </main>
   );
@@ -137,7 +137,7 @@ function Subscribe() {
       <div className="ad-page">
         <Step title="Don’t want to see ads?">
           Thank you for playing! We love this game just as much as you do, but we have to rely on advertisements to keep the
-          site up and running. If you don’t want to see ads, all it takes is one dollar a month. You can cancel your subscription at any time. Thank you!
+          site up and running. If you don’t want to see ads, all it takes is one dollar a month. Thank you!
         </Step>
         {/* not hooked up yet */}
         <button type="button" className="btn" disabled>Sign up</button>
