@@ -91,7 +91,7 @@ export function join(s: State, id: string, name: string): string | null {
   if (s.kicked?.includes(id)) return "You were kicked from this room.";
   if (s.phase !== "lobby") return "This game has already started.";
   if (s.players.length >= MAX_PLAYERS) return "This room is full.";
-  const clean = name.trim().slice(0, 20);
+  const clean = name.trim().slice(0, 13);
   const err = badName(s, id, clean);
   if (err) return err;
   s.players.push({ id, name: clean, score: 0, words: [], hidden: null });
@@ -108,7 +108,7 @@ function badName(s: State, id: string, clean: string): string | null {
 export function rename(s: State, id: string, name: string): string | null {
   const p = player(s, id);
   if (!p) return "You're not in this room.";
-  const clean = name.trim().slice(0, 20);
+  const clean = name.trim().slice(0, 13);
   const err = badName(s, id, clean);
   if (err) return err;
   p.name = clean;
