@@ -125,6 +125,10 @@ export function fitCalibration<T extends Rule>(rules: T[], margin = 0) {
   return { slope, gate, impossible, conflict };
 }
 
+export const realWordQuestion = (clue: string) =>
+  `Is "${clue}" a real English word, name or term that people actually use, like "water", "Paris", "fire truck" or "Harry Potter"? ` +
+  `It does not count if it is random letters, keyboard mashing or a made-up string ("asdfgh", "qwzx", "blorptank").`;
+
 export const repeatQuestion = (clue: string, used: string) =>
   `In a word game a player already gave the clue "${used}" and now gives "${clue}". Is the new clue just the old one again: ` +
   `the same word respelled or misspelled (either one may be the misspelling, or both may be misspellings of one word, like "wter" and "watr" for "water"), ` +
@@ -133,14 +137,15 @@ export const repeatQuestion = (clue: string, used: string) =>
 
 /**
  * Scores a clue: how close (0–100) is it to the hidden word. "phrase" if it has several words that don't name one
- * thing, "repeat" if it's a respelling of one of the turn's `used` clues.
+ * thing, "repeat" if it's a respelling of one of the turn's `used` clues, "gibberish" if it's random letters.
  */
 export async function scoreClue(env: AiEnv, clue: string, hidden: string, used: string[]) {
-  const questions = [similarityQuestion(clue, hidden), perfectQuestion(clue, hidden)];
+  const questions = [similarityQuestion(clue, hidden), perfectQuestion(clue, hidden), realWordQuestion(clue)];
   const repeats = used.map((u) => repeatQuestion(clue, u));
   if (/[ -]/.test(clue)) questions.push(oneThingQuestion(clue));
   const ps = await jev(env, [...repeats, ...questions]);
-  const [assoc, perfect, oneThing = 1] = ps.slice(repeats.length);
+  const [assoc, perfect, real, oneThing = 1] = ps.slice(repeats.length);
+  if (real < 0.5) return "gibberish";
   if (ps.slice(0, repeats.length).some((p) => p >= 0.5)) return "repeat";
   if (oneThing < 0.5) return "phrase";
   return clueScore(assoc, perfect);

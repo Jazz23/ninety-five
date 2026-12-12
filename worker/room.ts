@@ -142,6 +142,7 @@ export class Room extends DurableObject<Env> {
     try {
       const score = await scoreClue(this.env, g.norm(word), g.host(s)!.hidden!, g.usedClues(s.rounds));
       if (this.where() !== at) return null; // turn was skipped meanwhile
+      if (score === "gibberish") return "That's not a real word. Try another clue.";
       if (score === "repeat") return "That's a clue you already gave, spelled differently. Try another clue.";
       if (score === "phrase") return "A clue must be one thing, not a sentence or description. Try another clue.";
       g.addClue(s, word, score);

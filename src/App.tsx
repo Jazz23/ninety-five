@@ -65,10 +65,10 @@ function Header({ inGame }: { inGame: boolean }) {
         <span className="name">95</span>
       </a>
       <nav className="nav" aria-label="Main">
+        <button type="button" className="linkish" onClick={() => (setMuted(!quiet), setQuiet(!quiet))}>Sound: {quiet ? "off" : "on"}</button>
         {inGame && (
           <button type="button" className="linkish" onClick={() => help.current?.showModal()}>How to play?</button>
         )}
-        <button type="button" className="linkish" onClick={() => (setMuted(!quiet), setQuiet(!quiet))}>Sound: {quiet ? "off" : "on"}</button>
         {user ? (
           <>
             <span>{user.email}</span>
@@ -426,7 +426,7 @@ function Status({ v }: { v: View }) {
   const last = round?.clues[round.clues.length - 1];
   let title: ReactNode = null;
   let sub: ReactNode = null;
-  if (v.phase === "picking") title = isHost ? "Choose one" : `${host} is the dealer!`;
+  if (v.phase === "picking") title = isHost ? "Choose one" : null;
   else if (v.phase === "clues")
     title = isHost ? "You’re the dealer!" : v.busy ? <span className="dots">Scoring a clue</span> : <span className="dots">Waiting on {host}</span>;
   else if (v.phase === "guessing") {
@@ -438,13 +438,8 @@ function Status({ v }: { v: View }) {
       title = <span className="dots">Waiting on {waiting.length === 1 ? waiting[0].name : "guesses"}</span>;
     }
   } else if (v.phase === "roundEnd" && round) {
-    const found = round.guesses.some((g) => g.correct);
-    title = found ? "Found it!" : round.failed ? "Out of clues!" : "Nobody found it!";
-    sub = found
-      ? <Points v={v} ids={round.guesses.filter((g) => g.correct).map((g) => g.playerId)} pts={1} />
-      : round.failed
-        ? <Points v={v} ids={v.players.filter((p) => p.id !== v.hostId).map((p) => p.id)} pts={1} />
-        : <Points v={v} ids={[v.hostId!]} pts={v.rounds.length} />;
+    // who scored shows beside their name in the players panel, not here
+    title = round.guesses.some((g) => g.correct) ? "Found it!" : round.failed ? "Out of clues!" : null;
   }
   return (
     <div className="status" role="status">
@@ -513,7 +508,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
   });
   return (
     <aside className="panel" aria-label="Players">
-      {v.phase === "lobby" && <div className="panel-head"><span>{`${v.players.length}/${MAX_PLAYERS} players`}</span></div>}
+      {v.phase === "lobby" ? <div className="panel-head"><span>{`${v.players.length}/${MAX_PLAYERS} players`}</span></div> : <div className="panel-head"><span>Room {v.code}</span></div>}
       <ul className="players" ref={list}>
         {ranked.map((p) => (
           <li key={p.id} className={p.connected ? "" : "off"}>
@@ -606,7 +601,7 @@ function Picking({ v, me, send }: { v: View; me: View["players"][number]; send: 
   if (v.me !== v.hostId)
     return (
       <section className="panel">
-        <p className="banner big note"><span className="dots">They’re picking a hidden word</span></p>
+        <p className="banner big note"><span className="dots">{nameOf(v, v.hostId)} is picking a hidden word</span></p>
       </section>
     );
   return (
@@ -660,16 +655,16 @@ function Table({ v, send }: { v: View; send: Send }) {
       <div className="panel">
         <ol className="clues" aria-label="Clues this try">
           {round.clues.map((c) => <ClueCard key={c.word} clue={c} />)}
-          {v.phase === "clues" && v.busy && <li className="clue empty"><span className="muted dots">Scoring</span></li>}
+          {v.phase === "clues" && v.busy && <li className="clue empty" aria-label="Scoring a clue" />}
         </ol>
-        {v.phase === "clues" && !isHost && !v.busy && round.clues.length === 0 && <p className="muted" style={{ textAlign: "center" }}>No clues yet</p>}
+        {v.phase === "clues" && !isHost && !v.busy && round.clues.length === 0 && <p className="thinking">The Dealer is Thinking!</p>}
         {v.phase === "clues" && isHost && <ClueInput v={v} hidden={host.hidden!} send={send} />}
       </div>
 
       {v.phase === "guessing" && (
         <div className="panel">
           {isHost ? (
-            <p className="muted" style={{ textAlign: "center" }}>Guesses show up here once everyone has guessed</p>
+            <p className="thinking">The players are thinking!</p>
           ) : v.myGuess ? (
             <ul className="guesses" aria-label="Your guess">
               <li className="secret">
@@ -710,17 +705,6 @@ function Table({ v, send }: { v: View; send: Send }) {
         </div>
       )}
     </section>
-  );
-}
-
-/** Who scored this round, e.g. "EVAN +1", in white under the yellow result. */
-function Points({ v, ids, pts }: { v: View; ids: string[]; pts: number }) {
-  return (
-    <span style={{ display: "flex", flexWrap: "wrap", gap: "4px 24px", color: "var(--ink)" }}>
-      {ids.map((id) => (
-        <span key={id}>{id === v.me ? "You" : nameOf(v, id)} +{pts}</span>
-      ))}
-    </span>
   );
 }
 
@@ -782,16 +766,17 @@ function Over({ v, send }: { v: View; send: Send }) {
     <section className="stack" style={{ gap: 24 }}>
       <Confetti />
       <h2 style={{ fontSize: "clamp(26px, 6vw, 64px)", color: "var(--accent)", textAlign: "center" }}>{names.join(" & ")} {names.length > 1 ? "tie!" : "wins!"}</h2>
-      <div className="sheet" style={{ transform: "none", width: "100%", maxWidth: 440, marginInline: "auto" }}>
-        <table>
-          <caption>Final scores</caption>
-          <tbody>
-            {ranked.map((p) => (
-              <tr key={p.id}><td>{p.name}</td><td>{p.score}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <section className="panel" aria-label="Final scores" style={{ width: "100%", maxWidth: 440, marginInline: "auto" }}>
+        <div className="panel-head" style={{ justifyContent: "center" }}><span>Final scores</span></div>
+        <ul className="players">
+          {ranked.map((p) => (
+            <li key={p.id} className={p.connected ? "" : "off"}>
+              <span className="nm">{p.name}</span>
+              <span className="sc">{p.score}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
       <div className="row" style={{ justifyContent: "center" }}>
         <button className="btn" onClick={() => send({ t: "again" })}>Play again</button>
         <button className="btn back" onClick={() => go("/")}>Back home</button>

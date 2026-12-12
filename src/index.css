@@ -114,6 +114,7 @@ aside .panel-head { justify-content: center; }
 .banner { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 8px; background: var(--accent); color: var(--card-ink); font-size: 15px; font-weight: 600; }
 .banner.big { font: 400 clamp(18px, 2.4vw, 26px) var(--display); text-transform: uppercase; letter-spacing: 0.03em; padding-top: 14px; }
 .banner.big.note { background: none; color: var(--accent); padding: 0; font-size: clamp(15px, 1.8vw, 19px); }
+.thinking { font: 400 clamp(18px, 2.4vw, 26px) var(--display); text-transform: uppercase; letter-spacing: 0.03em; color: var(--accent); text-align: center; }
 .banner.bad { background: var(--bad); }
 
 /* sections */

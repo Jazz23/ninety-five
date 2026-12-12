@@ -211,6 +211,8 @@ export function badClue(clue: string, hidden: string, rounds: Round[]): string |
   const c = norm(clue);
   if (!c) return "Enter a clue.";
   if (c.length > 40 || !/^[\p{L}][\p{L}' -]*$/u.test(c)) return "Clues are words only (letters, spaces, hyphens).";
+  // shortcut: catches obvious keyboard mashing ("qwrtz") here; the AI rejects subtler gibberish when scoring
+  if (c.split(/[ -]+/).some((w) => /^[a-z]{4,}$/.test(w) && !/[aeiouy]/.test(w))) return "That's not a real word.";
   if (squash(c).includes(squash(hidden)) || singular(c).includes(singular(hidden)))
     return "A clue can't contain your hidden word.";
   if (usedClues(rounds).some((u) => sameWord(u, c))) return "That clue was already used this turn.";
