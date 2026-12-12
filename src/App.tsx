@@ -486,7 +486,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
               {!p.connected && " is away"}
             </span>
             {p.id === v.hostId && <span className="pill acc">Dealer</span>}
-            {v.phase === "lobby" && p.id === v.creatorId && <span className="pill">Host</span>}
+            {v.phase === "lobby" && p.id === v.creatorId && <span className="pill acc">Host</span>}
             {v.phase === "lobby" && isCreator && p.id !== v.me && (
               <button className="btn tiny" aria-label={`Kick ${p.name}`} onClick={() => send({ t: "kick", id: p.id })}>Kick</button>
             )}
@@ -663,7 +663,7 @@ function Table({ v, send }: { v: View; send: Send }) {
                   <div key={n} className="stack" style={{ gap: 10 }}>
                     <p className="eyebrow" style={{ fontFamily: "var(--display)", fontWeight: 400 }}>Turn {n}</p>
                     <ol className="clues">{r.clues.map((c) => <ClueCard key={c.word} clue={c} />)}</ol>
-                    <Guesses v={v} round={r} />
+                    <Guesses v={v} round={r} stamped />
                   </div>
                 ))}
               </div>
