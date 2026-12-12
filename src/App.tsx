@@ -670,7 +670,7 @@ function Table({ v, send }: { v: View; send: Send }) {
             {v.phase === "clues" && v.busy && <li className="clue empty" aria-label="Scoring a clue" />}
           </ol>
         )}
-        {v.phase === "clues" && !isHost && !v.busy && round.clues.length === 0 && <p className="thinking"><span className="dots">The dealer is thinking</span></p>}
+        {v.phase === "clues" && !isHost && !v.busy && round.clues.length === 0 && <p className="thinking"><span className="dots">{host.name} is thinking</span></p>}
         {v.phase === "clues" && isHost && <ClueInput v={v} hidden={host.hidden!} send={send} />}
       </div>
 
