@@ -237,7 +237,7 @@ function Landing() {
           </div>
           <label htmlFor="new">Don’t have a code?</label>
           <button id="new" type="button" className="btn" onClick={showAd ?? create} disabled={busy}>
-            {busy ? "Creating…" : showAd ? "Watch an ad to create a room" : "Create a room"}
+            {busy ? <span className="dots">Creating</span> : showAd ? "Watch an ad to create a room" : "Create a room"}
           </button>
           {err && <p role="alert" style={{ color: "var(--bad)" }}>{err}</p>}
         </form>
@@ -584,7 +584,7 @@ function Picking({ v, me, send }: { v: View; me: View["players"][number]; send: 
 
 /** The row over the table: rounds, dealer bonus, clues and the hidden word. */
 function Progress({ v }: { v: View }) {
-  const round = v.phase === "picking" ? undefined : v.rounds[v.rounds.length - 1];
+  const round = v.rounds[v.rounds.length - 1]; // while the dealer picks: an empty first try
   const host = v.players.find((p) => p.id === v.hostId);
   const revealed = isRevealed(v);
   return (
@@ -626,29 +626,22 @@ function Table({ v, send }: { v: View; send: Send }) {
             {v.phase === "clues" && v.busy && <li className="clue empty" aria-label="Scoring a clue" />}
           </ol>
         )}
-        {v.phase === "clues" && !isHost && !v.busy && round.clues.length === 0 && <p className="thinking">The dealer is thinking…</p>}
+        {v.phase === "clues" && !isHost && !v.busy && round.clues.length === 0 && <p className="thinking"><span className="dots">The dealer is thinking</span></p>}
         {v.phase === "clues" && isHost && <ClueInput v={v} hidden={host.hidden!} send={send} />}
       </div>
 
-      {v.phase === "guessing" && (
+      {/* one panel for guessing and the results, so your guess card stays put (and slides in once) when the round ends */}
+      {(v.phase === "guessing" || (ending && round.guesses.length > 0)) && (
         <div className="panel">
-          {isHost ? (
-            <p className="thinking">The players are thinking…</p>
+          {ending ? (
+            <Guesses v={v} round={round} />
+          ) : isHost ? (
+            <p className="thinking"><span className="dots">The players are thinking</span></p>
           ) : v.myGuess ? (
-            <ul className="guesses" aria-label="Your guess">
-              <li className="secret">
-                <b>{v.myGuess}</b>
-                <span>You</span>
-              </li>
-            </ul>
+            <Guesses v={v} round={{ clues: [], guesses: [{ playerId: v.me, guess: v.myGuess, correct: false }] }} />
           ) : (
             <GuessInput key={v.rounds.length} busy={v.busy} send={send} />
           )}
-        </div>
-      )}
-      {ending && round.guesses.length > 0 && (
-        <div className="panel">
-          <Guesses v={v} round={round} />
         </div>
       )}
 

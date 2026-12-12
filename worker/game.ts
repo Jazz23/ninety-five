@@ -206,13 +206,34 @@ export function addsWords(a: string, b: string) {
 /** Every clue given so far this turn, across its rounds. */
 export const usedClues = (rounds: Round[]) => rounds.flatMap((r) => r.clues.map((x) => x.word));
 
+// Four keys in a row on a keyboard, either way ("asdf", "lkjh"). Left out: runs inside real words ("liberty", "qwerty").
+const KEY_RUNS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+  .flatMap((row) => [row, [...row].reverse().join("")])
+  .flatMap((row) => [...row].slice(0, -3).map((_, i) => row.slice(i, i + 4)))
+  .filter((run) => !["qwer", "wert", "erty"].includes(run));
+// Letter pairs English words (and the names people use as clues) almost never have.
+const ODD_PAIRS = /j[bcdfgklmnpqrtvwxz]|q[cdfghjkmnpvwxz]|v[bcdfghjkmnpqxz]|x[jkqz]|z[fjqx]|[gkptwxz]q|[bcfgjkpqvwz]x|[bfkpqvwx]z/;
+
+/** A best guess that one word of a clue is random letters ("asdf", "fjdksla", "zzxqw"). Not a dictionary: some gibberish gets through. */
+export function looksRandom(word: string): boolean {
+  const w = word.replace(/'/g, "");
+  if (!/^[a-z]+$/.test(w)) return false; // only judges plain English letters
+  const vowels = /[aeiouy]/.test(w);
+  if (w.length >= 4 && !vowels) return true; // "qwrtz"; short ones may be acronyms (dvd, bbc)
+  if (/([a-y])\1\1/.test(w)) return true; // the same letter three times ("aaa"); zzz is fine
+  if (/[^aeiouy]{6}/.test(w)) return true; // six consonants in a row; real words top out around five (matchstick)
+  if (vowels && /^[^aeiouy]{3}/.test(w) && !/^(s|.h)/.test(w)) return true; // three opening consonants: only str-, chr-, thr- and the like
+  if (ODD_PAIRS.test(w)) return true;
+  return KEY_RUNS.some((run) => w.includes(run));
+}
+
 /** Why a clue isn't allowed, or null if it is. Also used by the page to disable its button. */
 export function badClue(clue: string, hidden: string, rounds: Round[]): string | null {
   const c = norm(clue);
   if (!c) return "Enter a clue.";
   if (c.length > 40 || !/^[\p{L}][\p{L}' -]*$/u.test(c)) return "Clues are words only (letters, spaces, hyphens).";
-  // shortcut: catches obvious keyboard mashing ("qwrtz") here; the AI rejects subtler gibberish when scoring
-  if (c.split(/[ -]+/).some((w) => /^[a-z]{4,}$/.test(w) && !/[aeiouy]/.test(w))) return "That's not a real word.";
+  // shortcut: catches keyboard mashing here, so the button stays off; the AI rejects subtler gibberish when scoring
+  if (c.split(/[ -]+/).some(looksRandom)) return "That's not a real word.";
   if (squash(c).includes(squash(hidden)) || singular(c).includes(singular(hidden)))
     return "A clue can't contain your hidden word.";
   if (usedClues(rounds).some((u) => sameWord(u, c))) return "That clue was already used this turn.";
