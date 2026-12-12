@@ -23,7 +23,7 @@ jobs:
       pull-requests: write
       issues: write
       id-token: write
-      actions: read # Required for Claude to read CI results on PRs
+      actions: write # Read CI results on PRs, and start the deploy after a merge
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -47,5 +47,24 @@ jobs:
           # or https://code.claude.com/docs/en/cli-reference for available options
           claude_args: |
             --model "opus"
-            --append-system-prompt "After your changes, open a PR into main and merge it immediately."
+            --append-system-prompt "Commit and push your changes to your branch. Do not open or merge a PR: a later workflow step opens it and merges it into main."
+
+      # Opens a PR from Claude's branch, merges it into main and deletes the branch.
+      - name: Open and merge PR
+        if: steps.claude.outputs.branch_name != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.claude.outputs.branch_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Skip when the branch is missing or has no commits that main does not have.
+          ahead=$(gh api "repos/$REPO/compare/main...$BRANCH" --jq .ahead_by 2>/dev/null || echo 0)
+          if [ "$ahead" = "0" ]; then
+            echo "No new commits on $BRANCH. Nothing to merge."
+            exit 0
+          fi
+          gh pr create --repo "$REPO" --base main --head "$BRANCH" --fill || true
+          gh pr merge "$BRANCH" --repo "$REPO" --squash --delete-branch
+          # A merge made with GITHUB_TOKEN does not start other workflows, so start the deploy here.
+          gh workflow run deploy.yml --repo "$REPO" --ref main
 
