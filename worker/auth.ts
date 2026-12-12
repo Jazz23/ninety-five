@@ -33,7 +33,7 @@ export async function handleAuth(req: Request, env: Env, url: URL): Promise<Resp
       client_id: env.GOOGLE_CLIENT_ID,
       redirect_uri: redirectUri,
       response_type: "code",
-      scope: "openid email", // no profile scope: we only need an identity and an email to show
+      scope: "openid email", // no profile scope: we only need an identity
       state,
       prompt: "select_account",
     });
@@ -62,7 +62,8 @@ export async function handleAuth(req: Request, env: Env, url: URL): Promise<Resp
     return new Response(null, { status: 204, headers: { "Set-Cookie": cookie("session", "", 0) } });
   }
 
-  if (url.pathname === "/api/me") return Response.json(await currentUser(req, env));
+  // Never send the email to the browser: the client only needs to know whether someone is signed in.
+  if (url.pathname === "/api/me") return Response.json((await currentUser(req, env)) ? { signedIn: true } : null);
 
   return null;
 }
