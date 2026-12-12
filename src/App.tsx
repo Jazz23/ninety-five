@@ -104,7 +104,7 @@ function SignIn() {
       <div className="panel stack" style={{ gap: 16, maxWidth: 540, margin: "0 auto" }}>
         <h2 style={{ color: "var(--accent)" }}>Sign in</h2>
         <p>Optional. Every game works without an account.</p>
-        {failed && <p role="alert" style={{ color: "var(--bad)" }}>Google sign-in didn’t finish. Try again?</p>}
+        {failed && <p className="toast" role="alert">Google sign-in didn’t finish. Try again?</p>}
         <a className="btn" href="/auth/google" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Sign in with Google</a>
         <button type="button" className="btn small back" onClick={() => go("/")}>Back home</button>
       </div>
@@ -137,7 +137,7 @@ function Subscribe() {
       <div className="ad-page">
         <Step title="Don’t want to see ads?">
           Thank you for playing! We love this game just as much as you do, but we have to rely on advertisements to keep the
-          site up and running. If you don’t want to see ads, all it takes is one dollar a month. Thank you!
+          site up and running. If you don’t want to see ads, all it takes is one dollar a month. You can cancel your subscription at any time. Thank you!
         </Step>
         {/* not hooked up yet */}
         <button type="button" className="btn" disabled>Sign up</button>
@@ -278,7 +278,7 @@ function Landing() {
           <button id="new" type="button" className="btn" onClick={showAd ?? create} disabled={busy}>
             {busy ? <span className="dots">Creating</span> : showAd ? "Watch an ad to create a room" : "Create a room"}
           </button>
-          {err && <p role="alert" style={{ color: "var(--bad)" }}>{err}</p>}
+          {err && <p className="toast" role="alert">{err}</p>}
         </form>
       </section>
 
@@ -488,7 +488,6 @@ function Score({ score, name }: { score: number; name?: string }) {
 
 function Sidebar({ v, send }: { v: View; send: Send }) {
   const isCreator = v.me === v.creatorId;
-  const hostGone = v.hostId && !v.players.find((p) => p.id === v.hostId)?.connected;
   const ranked = v.phase === "lobby" ? v.players : [...v.players].sort((a, b) => b.score - a.score);
   const myName = v.players.find((p) => p.id === v.me)?.name;
   // Once the guesses are revealed, each guesser is labeled Correct or Wrong instead of Player.
@@ -526,7 +525,8 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
             </span>
             {p.id === v.hostId && <span className="pill acc">Dealer</span>}
             {v.phase === "lobby" && p.id === v.creatorId && <span className="pill acc">Host</span>}
-            {v.phase === "lobby" && isCreator && p.id !== v.me && (
+            {/* the host can kick anyone in the lobby, and during the game anyone who is away */}
+            {isCreator && p.id !== v.me && (v.phase === "lobby" || (v.phase !== "over" && !p.connected)) && (
               <button className="btn tiny" aria-label={`Kick ${p.name}`} onClick={() => send({ t: "kick", id: p.id })}>Kick</button>
             )}
             {v.phase === "guessing" && p.id !== v.hostId && <span className="pill">{p.guessed ? "Guessed" : "Thinking"}</span>}
@@ -559,11 +559,6 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
       ) : (
         <button className="btn small" onClick={() => (setDraft(myName ?? ""), setEditFrom(myName ?? null))}>
           Rename
-        </button>
-      )}
-      {isCreator && hostGone && (
-        <button className="btn small" onClick={() => send({ t: "skip" })}>
-          Skip absent dealer’s turn
         </button>
       )}
       {v.phase !== "lobby" && <button className="btn small back" onClick={() => go("/")}>Leave</button>}
@@ -612,7 +607,7 @@ function Picking({ v, me, send }: { v: View; me: View["players"][number]; send: 
   if (v.me !== v.hostId)
     return (
       <section className="panel">
-        <p className="banner big note"><span className="dots">{nameOf(v, v.hostId)} is thinking</span></p>
+        <p className="thinking"><span className="dots">{nameOf(v, v.hostId)} is thinking</span></p>
       </section>
     );
   return (
@@ -749,7 +744,7 @@ function ClueInput({ v, hidden, send }: { v: View; hidden: string; send: Send })
       <label htmlFor="clue" className="sr" style={{ position: "absolute", left: -9999 }}>Your clue</label>
       <input id="clue" className="field" placeholder="Your clue" maxLength={40} autoComplete="off" autoFocus value={w} onChange={(e) => setW(e.target.value)} />
       <button className="btn" disabled={v.busy || !!err}>Give clue</button>
-      <p role="status" style={{ flexBasis: "100%", color: "var(--bad)" }}>{w.trim() && err}</p>
+      {w.trim() && err && <p className="toast" role="status">{err}</p>}
     </form>
   );
 }

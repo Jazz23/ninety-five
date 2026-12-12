@@ -40,10 +40,13 @@ export function setMuted(m: boolean) {
   ac = undefined;
 }
 
+// Set on the first tap, click or key press. Older iPhones have no navigator.userActivation, so it can't be relied on alone.
+let touched = false;
+
 /** The audio output, or null if sound is off or not allowed yet. */
 function audio() {
   // Browsers block sound until the first click; without this, earlier sounds would pile up and all play then.
-  if (muted() || !navigator.userActivation?.hasBeenActive) return null;
+  if (muted() || !(touched || navigator.userActivation?.hasBeenActive)) return null;
   if (!ac) {
     // Otherwise an iPhone's silent switch mutes the game; the Sound button is what turns it off.
     const session = (navigator as { audioSession?: { type: string } }).audioSession;
@@ -155,6 +158,19 @@ export function playChange(was: View, now: View) {
     playNotes([{ f: 220, to: 220 + clues(now).at(-1)!.score * 7, len: 0.35, type: "triangle" }], 0.12);
   } else if (now.busy && !was.busy) play("scoring");
 }
+
+// Phones only let sound start inside a tap, so wake the audio (with a silent blip, which iPhones need) on every press while it's asleep.
+function unlock() {
+  touched = true;
+  if (ac?.state === "running") return;
+  const out = audio();
+  if (!out) return;
+  const blip = new AudioBufferSourceNode(out, { buffer: out.createBuffer(1, 1, out.sampleRate) });
+  blip.connect(out.destination);
+  blip.start();
+}
+for (const type of ["pointerdown", "touchend", "keydown", "click"])
+  document.addEventListener(type, unlock, { capture: true, passive: true });
 
 // Every button and link pops (X, minus, Leave and Back home buttons lower), and every text box ticks.
 document.addEventListener("click", (e) => {

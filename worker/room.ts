@@ -109,7 +109,7 @@ export class Room extends DurableObject<Env> {
         break;
       case "kick": {
         const target = String(msg.id ?? "");
-        err = g.kick(s, id, target);
+        err = g.kick(s, id, target, this.connected());
         if (err) break;
         for (const w of this.sockets()) {
           if ((w.deserializeAttachment() as { id: string }).id !== target) continue;
@@ -196,7 +196,7 @@ export class Room extends DurableObject<Env> {
 
   private where() {
     const s = this.s!;
-    return `${s.phase}:${s.turn}:${s.rounds.length}`;
+    return `${s.phase}:${s.lap}:${s.order[s.turn]}:${s.rounds.length}`; // the dealer's id, not their seat: kicking someone earlier in the order moves the seat
   }
 
   private async afterChange() {

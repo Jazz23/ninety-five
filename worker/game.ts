@@ -121,15 +121,38 @@ export function leaveLobby(s: State, id: string) {
   if (s.creatorId === id && s.players[0]) s.creatorId = s.players[0].id;
 }
 
-/** The creator removes someone from the lobby for good. */
-export function kick(s: State, by: string, id: string): string | null {
+/** The creator removes someone for good: anyone in the lobby, or during the game only a player who is away. */
+export function kick(s: State, by: string, id: string, connected: Set<string> = new Set()): string | null {
   if (by !== s.creatorId) return "Only the room creator can kick players.";
-  if (s.phase !== "lobby") return "Players can only be kicked in the lobby.";
   if (id === by) return "You can't kick yourself.";
   if (!player(s, id)) return "That player isn't in this room.";
-  leaveLobby(s, id);
+  if (s.phase === "over") return "The game is over.";
+  if (s.phase === "lobby") leaveLobby(s, id);
+  else if (connected.has(id)) return "Only players who are away can be kicked during the game.";
+  else removeMidGame(s, id);
   (s.kicked ??= []).push(id);
   return null;
+}
+
+/** Takes a player out of a game in progress. A kicked dealer's turn ends with no points; too few players left ends the game. */
+function removeMidGame(s: State, id: string) {
+  const i = s.order.indexOf(id);
+  const wasDealer = i === s.turn;
+  s.players = s.players.filter((p) => p.id !== id);
+  delete s.pending[id];
+  if (i >= 0) {
+    s.order.splice(i, 1);
+    if (i < s.turn || wasDealer) s.turn--;
+  }
+  if (s.players.length < MIN_PLAYERS) {
+    s.busy = false;
+    s.phase = "over";
+    return;
+  }
+  if (wasDealer) {
+    s.busy = false;
+    nextTurn(s);
+  }
 }
 
 export function setLaps(s: State, by: string, laps: number): string | null {
