@@ -30,7 +30,7 @@ function usePath() {
   return path;
 }
 
-type User = { email: string } | null;
+type User = { signedIn: true } | null; // the email is never sent to or shown on the site
 
 export default function App() {
   const path = usePath();
@@ -77,10 +77,7 @@ function Header({ inGame }: { inGame: boolean }) {
           <button type="button" className="linkish" onClick={() => help.current?.showModal()}>How to play?</button>
         )}
         {user ? (
-          <>
-            <span>{user.email}</span>
-            <button type="button" className="linkish" onClick={signOut}>Sign out</button>
-          </>
+          <button type="button" className="linkish" onClick={signOut}>Sign out</button>
         ) : (
           !inGame && <a href="/signin" onClick={(e) => (e.preventDefault(), go("/signin"))}>Sign in</a>
         )}
