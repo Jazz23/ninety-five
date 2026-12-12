@@ -144,8 +144,6 @@ aside .panel-head { justify-content: center; }
 .table-foot > .btn { min-width: min(300px, 100%); }
 .table-foot > .note { padding-top: 12px; }
 .table-foot details > div { clear: both; }
-/* earlier words: guess cards line up from the left, like the clue cards */
-.table-foot details .guesses { justify-content: flex-start; }
 .code-big { font-family: var(--display); font-size: clamp(48px, 10vw, 96px); letter-spacing: 0.12em; color: var(--card-ink); background: var(--card); border-radius: 12px; padding: 8px 24px; box-shadow: 0 5px 0 var(--shadow); display: inline-block; }
 .players { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .players li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--felt-dark); }
@@ -160,16 +158,17 @@ aside .panel-head { justify-content: center; }
 .gain.big { font-size: 46px; color: transparent; background: linear-gradient(90deg, #ff5f5f, #ffb13d, #ffe95f, #5fe08a, #5fb4ff, #c77dff, #ff5f5f) 0 0 / 200% 100%; background-clip: text; -webkit-background-clip: text; animation: gain 2.2s ease-in-out both, rainbow 0.8s linear infinite; }
 @keyframes gain { 0% { transform: scale(0); } 15% { transform: scale(1.3); } 25%, 65% { transform: none; opacity: 1; } 100% { transform: translateX(calc(-100% - 10px)) scale(0.2); opacity: 0; } }
 @keyframes rainbow { to { background-position: -200% 0; } }
-.players .off { opacity: 0.5; }
+.players .off > :not(.btn) { opacity: 0.5; } /* away players fade, but the Kick button keeps its color */
 .pill { font: 800 10px var(--label); letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--moss); color: var(--ink); }
 .pill.acc { background: var(--accent); color: var(--card-ink); }
 .pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
 .pick button { height: 120px; border-radius: 12px; border: 0; font-family: var(--display); font-size: clamp(16px, 2.2vw, 22px); overflow-wrap: anywhere; text-transform: uppercase; cursor: pointer; padding: 8px; }
 .pick button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 4px; }
-/* guesses: cream cards like the clues, centered in their panel */
-.guesses { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.guesses .secret { flex: 0 1 200px; width: auto; min-height: 0; padding: 18px 10px 16px; gap: 10px; border: 0; background: var(--card); color: var(--card-ink); box-shadow: 0 4px 0 var(--shadow); }
-.guesses .secret span { font-size: 16px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--card-ink); }
+/* guesses: cream cards laid out, sized and lettered like the clue cards */
+.guesses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+.guesses .secret { align-self: stretch; width: auto; min-height: 0; padding: 18px 10px 12px; gap: 10px; border: 0; background: var(--card); color: var(--card-ink); box-shadow: 0 4px 0 var(--shadow); }
+.guesses .secret b { font-size: 16px; }
+.guesses .secret span { font: 800 15px var(--label); letter-spacing: 0; text-transform: none; color: var(--card-ink); }
 details summary { cursor: pointer; font: 400 16px var(--display); letter-spacing: 0.06em; text-transform: uppercase; padding: 12px 16px 9px; border-radius: 8px; width: fit-content; }
 details[open] summary { margin-bottom: 16px; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--bad); color: var(--card-ink); padding: 12px 18px; border-radius: 8px; font-weight: 600; box-shadow: 0 4px 0 var(--shadow); z-index: 10; width: max-content; max-width: calc(100vw - 32px); }
@@ -220,8 +219,7 @@ details[open] summary { margin-bottom: 16px; }
   form.row .btn, .join .row .btn { flex: 1 0 auto; }
   .pick { grid-template-columns: 1fr; gap: 12px; }
   .pick button { height: 76px; }
-  .clues { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .guesses .secret { flex-basis: calc(50% - 6px); }
+  .clues, .guesses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .clue .w, .guesses .secret b { font-size: 14px; }
 }
 /* at the top on small screens, where the on-screen keyboard can't cover it */
