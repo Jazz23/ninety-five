@@ -257,7 +257,7 @@ details .guesses { margin-top: 12px; }
 .confetti span { position: absolute; top: -30px; animation: fall linear infinite backwards; }
 .confetti i { display: block; width: 9px; height: 14px; border-radius: 2px; opacity: 0.85; animation: sway 3s ease-in-out infinite alternate; animation-delay: inherit; }
 .confetti .popped i { visibility: hidden; }
-.confetti b { position: absolute; width: 4px; height: 4px; border-radius: 1px; }
+.confetti b { position: absolute; width: 5px; height: 5px; border-radius: 50%; }
 @keyframes fall { to { transform: translateY(calc(100vh + 60px)); } }
 @keyframes sway { from { transform: translateX(-20px) rotate(-60deg); } to { transform: translateX(20px) rotate(120deg); } }
 @media (prefers-reduced-motion: reduce) {

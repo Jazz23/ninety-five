@@ -53,20 +53,47 @@ function audio() {
     if (session) session.type = "playback";
     ac = new AudioContext();
   }
-  if (ac.state !== "running") ac.resume().catch(() => {});
+  if (ac.state !== "running") {
+    // A phone can leave the audio stuck ("interrupted" after a call or a trip to another app, or a resume refused outside a tap).
+    // Throw a stuck one away so the next tap starts a fresh one instead of staying silent.
+    const stuck = ac;
+    stuck.resume().catch(() => {
+      if (ac !== stuck || stuck.state === "running") return;
+      stuck.close().catch(() => {});
+      ac = undefined;
+    });
+  }
   return ac;
 }
 
 const popFile = fetch(popUrl).then((r) => r.arrayBuffer());
 popFile.catch(() => {}); // a failed download only means silent buttons
 let popClip: Promise<AudioBuffer> | undefined;
+let popBuffer: AudioBuffer | undefined; // the decoded clip, once ready, so presses can play it right away
 
 /** The pop for buttons and links. Its pitch varies: at or a little above normal, or for the low pop, at or a little below. */
 async function bubble(low: boolean) {
   const ac = audio();
   if (!ac) return;
-  popClip ??= popFile.then((file) => ac.decodeAudioData(file));
-  const buffer = await popClip;
+  if (popBuffer) return pop(ac, popBuffer, low); // straight away, while still inside the tap
+  const buffer = await decodePop(ac).catch(() => undefined);
+  if (!buffer) return play("pop"); // the clip isn't available: a synthesized pop instead of silence
+  pop(audio() ?? ac, buffer, low);
+}
+
+/** Decodes the pop clip once. Decoding uses up the downloaded bytes, so it works on a copy; a failed decode is tried again next time. */
+function decodePop(ac: AudioContext) {
+  return (popClip ??= popFile.then((file) => ac.decodeAudioData(file.slice(0))).then(
+    (b) => (popBuffer = b),
+    (err) => {
+      popClip = undefined;
+      throw err;
+    },
+  ));
+}
+
+function pop(ac: AudioContext, buffer: AudioBuffer, low: boolean) {
+  if (ac.state === "closed") return;
   const gain = new GainNode(ac, { gain: 0.15 });
   const clip = new AudioBufferSourceNode(ac, { buffer, playbackRate: low ? 0.8 - Math.random() * 0.1 : 1 + Math.random() * 0.12 });
   clip.connect(gain).connect(ac.destination);
@@ -141,6 +168,7 @@ export function playChange(was: View, now: View) {
   if (now.phase !== was.phase) {
     if (now.phase === "guessing") return play("hit");
     if (now.phase === "over") return play("fanfare");
+    if (now.phase === "clues" && was.phase === "picking") return; // the dealer locking in their word is silent
     if (now.phase !== "roundEnd") return play("deal");
     const found = round.guesses.some((g) => g.correct);
     const dealer = now.me === now.hostId;
@@ -165,6 +193,8 @@ function unlock() {
   if (ac?.state === "running") return;
   const out = audio();
   if (!out) return;
+  // the pop clip's first decode takes a moment, so start it now and the first button press isn't late or lost
+  decodePop(out).catch(() => {});
   const blip = new AudioBufferSourceNode(out, { buffer: out.createBuffer(1, 1, out.sampleRate) });
   blip.connect(out.destination);
   blip.start();
