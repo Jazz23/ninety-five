@@ -16,7 +16,8 @@
   --accent: #f2b33d;
   --accent-dark: #c27a00;
   --shadow: #0a1a16;
-  --bad: #f28b6b;
+  --bad: #f28b6b; /* the one red, used everywhere red shows up */
+  --good: #5ec2a0;
   --display: Kaph, sans-serif;
   --label: Inter, system-ui, sans-serif;
   font-family: Inter, system-ui, sans-serif;
@@ -141,8 +142,9 @@ aside .panel-head { justify-content: center; }
 /* under the table: previous words on the left, Continue on the right */
 .table-foot::after { content: ""; display: table; clear: both; }
 .table-foot > .btn, .table-foot > .note { float: right; margin-left: 16px; }
-.table-foot > .btn { min-width: min(300px, 100%); }
-.table-foot > .note { padding-top: 12px; }
+/* Continue and Previous words: the size of the sidebar's Rename button */
+.table-foot > .btn, .table-foot details summary { width: 244px; max-width: 100%; }
+.table-foot > .note { padding-top: 6px; }
 .table-foot details > div { clear: both; }
 .code-big { font-family: var(--display); font-size: clamp(48px, 10vw, 96px); letter-spacing: 0.12em; color: var(--card-ink); background: var(--card); border-radius: 12px; padding: 8px 24px; box-shadow: 0 5px 0 var(--shadow); display: inline-block; }
 .players { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -155,12 +157,14 @@ aside .panel-head { justify-content: center; }
 .players .sc:has(.gain.big) { margin-right: 66px; }
 /* new points: pop up beside the score, then drop into it */
 .gain { position: absolute; color: #fff; left: 100%; top: 50%; margin: -0.6em 0 0 10px; line-height: 1.2; font-size: 28px; font-weight: 400; white-space: nowrap; pointer-events: none; z-index: 2; animation: gain 1.6s ease-in-out both; }
-.gain.big { font-size: 46px; color: transparent; background: linear-gradient(90deg, #ff5f5f, #ffb13d, #ffe95f, #5fe08a, #5fb4ff, #c77dff, #ff5f5f) 0 0 / 200% 100%; background-clip: text; -webkit-background-clip: text; animation: gain 2.2s ease-in-out both, rainbow 0.8s linear infinite; }
+.gain.big { font-size: 46px; color: transparent; background: linear-gradient(90deg, var(--bad), #ffb13d, #ffe95f, #5fe08a, #5fb4ff, #c77dff, var(--bad)) 0 0 / 200% 100%; background-clip: text; -webkit-background-clip: text; animation: gain 2.2s ease-in-out both, rainbow 0.8s linear infinite; }
 @keyframes gain { 0% { transform: scale(0); } 15% { transform: scale(1.3); } 25%, 65% { transform: none; opacity: 1; } 100% { transform: translateX(calc(-100% - 10px)) scale(0.2); opacity: 0; } }
 @keyframes rainbow { to { background-position: -200% 0; } }
 .players .off > :not(.btn) { opacity: 0.5; } /* away players fade, but the Kick button keeps its color */
 .pill { font: 800 10px var(--label); letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--moss); color: var(--ink); }
 .pill.acc { background: var(--accent); color: var(--card-ink); }
+.pill.good { background: var(--good); color: var(--card-ink); }
+.pill.bad { background: var(--bad); color: var(--card-ink); }
 .pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
 .pick button { height: 120px; border-radius: 12px; border: 0; font-family: var(--display); font-size: clamp(16px, 2.2vw, 22px); overflow-wrap: anywhere; text-transform: uppercase; cursor: pointer; padding: 8px; }
 .pick button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 4px; }
@@ -169,8 +173,17 @@ aside .panel-head { justify-content: center; }
 .guesses .secret { align-self: stretch; width: auto; min-height: 0; padding: 18px 10px 12px; gap: 10px; border: 0; background: var(--card); color: var(--card-ink); box-shadow: 0 4px 0 var(--shadow); }
 .guesses .secret b { font-size: 16px; }
 .guesses .secret span { font: 800 15px var(--label); letter-spacing: 0; text-transform: none; color: var(--card-ink); }
-details summary { cursor: pointer; font: 400 16px var(--display); letter-spacing: 0.06em; text-transform: uppercase; padding: 12px 16px 9px; border-radius: 8px; width: fit-content; }
+details summary { cursor: pointer; font: 400 16px/41px var(--display); letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 16px 0; border-radius: 8px; width: fit-content; text-align: center; } /* 44px tall, like .btn.small */
 details[open] summary { margin-bottom: 16px; }
+/* reveal stamps: a thick check or X slammed onto the corner of each guess card, clear of its text */
+.guesses .secret { position: relative; }
+.guesses .secret.right, .guesses .secret.wrong { padding-top: 30px; }
+.guesses .secret.wrong { transform: rotate(-3deg); transition: transform 0.2s 0.3s; }
+.stamp { position: absolute; top: -16px; right: -12px; width: 46px; height: 46px; pointer-events: none; filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.3)); animation: stamp 0.25s 0.3s ease-in backwards; }
+.right .stamp { color: var(--good); }
+.wrong .stamp { color: var(--bad); }
+@keyframes stamp { from { transform: scale(2.6) rotate(-20deg); opacity: 0; } 70% { transform: scale(0.9); opacity: 1; } }
+@keyframes stamp-still { from { opacity: 0; } }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--bad); color: var(--card-ink); padding: 12px 18px; border-radius: 8px; font-weight: 600; box-shadow: 0 4px 0 var(--shadow); z-index: 10; width: max-content; max-width: calc(100vw - 32px); }
 /* dots appear one at a time: reveal 0, 1, 2, then 3 of "..." */
 .dots { padding-right: 1.4em; } /* room for the dots, so they never wrap to a line of their own */
@@ -239,6 +252,8 @@ details[open] summary { margin-bottom: 16px; }
 @keyframes sway { from { transform: translateX(-20px) rotate(-60deg); } to { transform: translateX(20px) rotate(120deg); } }
 @media (prefers-reduced-motion: reduce) {
   .panel .clue:not(.empty), .panel .guesses .secret { animation: none; }
+  .stamp { animation-name: stamp-still; } /* no slam, but it still lands with its sound */
+  .guesses .secret.wrong { transition: none; }
   .confetti { display: none; }
 }
 
@@ -277,8 +292,10 @@ button, a, summary, input { touch-action: manipulation; }
   .panel form.row:has(#clue, #guess) .field { flex-basis: 100%; }
   .panel form.row:has(#clue, #guess) .btn { flex: 1 1 100%; }
   /* under the table: Continue full width on top, previous words below */
-  .table-foot > .btn, .table-foot > .note { float: none; margin: 0 0 14px; width: 100%; }
-  .table-foot > .note { text-align: center; padding-top: 0; }
+  /* waiting on someone: the note sits under the panel above, over Previous words */
+  .table-foot { display: flex; flex-direction: column; }
+  .table-foot > .btn, .table-foot > .note { float: none; margin: 0 0 14px; width: 100%; max-width: none; }
+  .table-foot > .note { order: -1; justify-content: center; text-align: center; padding-top: 0; }
   .table-foot details summary { width: 100%; text-align: center; }
   /* player list: labels and score stay on one line beside a wrapping name */
   .players li { padding: 10px; gap: 8px; }
