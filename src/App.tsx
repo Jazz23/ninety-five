@@ -393,7 +393,6 @@ function Room({ code, name, onRename }: { code: string; name: string; onRename: 
       className={`wrap room${inGame ? " game" : ""}`}
       style={v.phase === "over" ? { gridTemplateColumns: "minmax(0, 1fr)" } : undefined}
     >
-      {inGame && <Status v={v} />}
       <div className="stack" style={{ gap: 20 }}>
         {inGame && <Progress v={v} />}
         {v.phase === "lobby" && <Lobby v={v} send={send} />}
@@ -415,38 +414,6 @@ const nameOf = (v: View, id: string | null) => v.players.find((p) => p.id === id
 function isRevealed(v: View) {
   const round = v.rounds[v.rounds.length - 1];
   return v.phase === "roundEnd" && !!round && (round.guesses.some((g) => g.correct) || round.failed || v.rounds.length >= MAX_ROUNDS);
-}
-
-/** The big yellow line over the table: what's happening right now. */
-function Status({ v }: { v: View }) {
-  const isHost = v.me === v.hostId;
-  const me = v.players.find((p) => p.id === v.me)!;
-  const host = nameOf(v, v.hostId);
-  const round = v.rounds[v.rounds.length - 1];
-  const last = round?.clues[round.clues.length - 1];
-  let title: ReactNode = null;
-  let sub: ReactNode = null;
-  if (v.phase === "picking") title = isHost ? "Choose one" : null;
-  else if (v.phase === "clues")
-    title = isHost ? "You’re the dealer!" : v.busy ? <span className="dots">Scoring a clue</span> : <span className="dots">Waiting on {host}</span>;
-  else if (v.phase === "guessing") {
-    if (!isHost && !me.guessed && last) {
-      title = `${last.word} hit ${last.score}%!`;
-      sub = "Write your guess!";
-    } else {
-      const waiting = v.players.filter((p) => p.id !== v.hostId && !p.guessed);
-      title = <span className="dots">Waiting on {waiting.length === 1 ? waiting[0].name : "guesses"}</span>;
-    }
-  } else if (v.phase === "roundEnd" && round) {
-    // who scored shows beside their name in the players panel, not here
-    title = round.guesses.some((g) => g.correct) ? "Found it!" : round.failed ? "Out of clues!" : null;
-  }
-  return (
-    <div className="status" role="status">
-      <h2>{title}</h2>
-      {sub && <p>{sub}</p>}
-    </div>
-  );
 }
 
 /** A player's score. New points pop up as a "+1" that drops into the number; +3 is bigger, rainbow and throws confetti.
@@ -514,7 +481,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
           <li key={p.id} className={p.connected ? "" : "off"}>
             <span className="nm">
               {p.name}
-              {!p.connected && " · away"}
+              {!p.connected && " is away"}
             </span>
             {p.id === v.hostId && <span className="pill acc">Dealer</span>}
             {v.phase === "lobby" && p.id === v.creatorId && <span className="pill">Creator</span>}
@@ -653,18 +620,20 @@ function Table({ v, send }: { v: View; send: Send }) {
   return (
     <section className="stack" style={{ gap: 20 }}>
       <div className="panel">
-        <ol className="clues" aria-label="Clues this try">
-          {round.clues.map((c) => <ClueCard key={c.word} clue={c} />)}
-          {v.phase === "clues" && v.busy && <li className="clue empty" aria-label="Scoring a clue" />}
-        </ol>
-        {v.phase === "clues" && !isHost && !v.busy && round.clues.length === 0 && <p className="thinking">The Dealer is Thinking!</p>}
+        {(round.clues.length > 0 || (v.phase === "clues" && v.busy)) && (
+          <ol className="clues" aria-label="Clues this try">
+            {round.clues.map((c) => <ClueCard key={c.word} clue={c} />)}
+            {v.phase === "clues" && v.busy && <li className="clue empty" aria-label="Scoring a clue" />}
+          </ol>
+        )}
+        {v.phase === "clues" && !isHost && !v.busy && round.clues.length === 0 && <p className="thinking">The dealer is thinking…</p>}
         {v.phase === "clues" && isHost && <ClueInput v={v} hidden={host.hidden!} send={send} />}
       </div>
 
       {v.phase === "guessing" && (
         <div className="panel">
           {isHost ? (
-            <p className="thinking">The players are thinking!</p>
+            <p className="thinking">The players are thinking…</p>
           ) : v.myGuess ? (
             <ul className="guesses" aria-label="Your guess">
               <li className="secret">
@@ -690,7 +659,7 @@ function Table({ v, send }: { v: View; send: Send }) {
             : <p className="banner big note"><span className="dots">Waiting on {host.name} to continue</span></p>)}
           {past.length > 0 && (
             <details>
-              <summary>Earlier words this turn</summary>
+              <summary>Earlier words</summary>
               <div className="stack">
                 {past.map((r, i) => ({ r, n: i + 1 })).reverse().map(({ r, n }) => (
                   <div key={n} className="stack" style={{ gap: 10 }}>
