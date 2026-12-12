@@ -41,7 +41,7 @@ jobs:
             actions: read
 
           # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.
-          prompt: 'Always open a PR to merge into main and merge the PR immediately.'
+          # prompt: 'Always open a PR to merge into main and merge the PR immediately.'
 
           # Optional: Add claude_args to customize behavior and configuration
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
@@ -49,4 +49,5 @@ jobs:
           claude_args: |
             --allowed-tools "Bash(gh pr *)"
             --model "opus"
+            --append-system-prompt "After your changes, open a PR into main and merge it immediately."
 
