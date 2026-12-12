@@ -67,7 +67,7 @@ function Header({ inGame }: { inGame: boolean }) {
   };
   return (
     <header className="wrap top">
-      <a className="brand" href="/" onClick={(e) => (e.preventDefault(), location.pathname === "/" ? dropConfetti() : go("/"))}>
+      <a className="brand" href="/" onClick={(e) => (e.preventDefault(), location.pathname === "/" ? (shake(e.currentTarget), dropConfetti()) : go("/"))}>
         <span className="chip">HIT</span>
         <span className="name">95</span>
       </a>
@@ -789,6 +789,15 @@ function Over({ v, send }: { v: View; send: Send }) {
         <button className="btn back" onClick={() => go("/")}>Back home</button>
       </div>
     </section>
+  );
+}
+
+/** Gives the logo a quick little shake before it settles back. */
+function shake(el: HTMLElement) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  el.animate(
+    { transform: ["none", "translateX(-4px) rotate(-4deg)", "translateX(4px) rotate(4deg)", "translateX(-3px) rotate(-3deg)", "translateX(3px) rotate(2deg)", "translateX(-1px) rotate(-1deg)", "none"] },
+    { duration: 450, easing: "ease-out" },
   );
 }
 
