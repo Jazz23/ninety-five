@@ -484,11 +484,13 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
               {!p.connected && " is away"}
             </span>
             {p.id === v.hostId && <span className="pill acc">Dealer</span>}
-            {v.phase === "lobby" && p.id === v.creatorId && <span className="pill">Creator</span>}
+            {v.phase === "lobby" && p.id === v.creatorId && <span className="pill">Host</span>}
             {v.phase === "lobby" && isCreator && p.id !== v.me && (
               <button className="btn tiny" aria-label={`Kick ${p.name}`} onClick={() => send({ t: "kick", id: p.id })}>Kick</button>
             )}
             {v.phase === "guessing" && p.id !== v.hostId && <span className="pill">{p.guessed ? "Guessed" : "Thinking"}</span>}
+            {/* everyone without another label is a plain player */}
+            {p.id !== v.hostId && v.phase !== "guessing" && !(v.phase === "lobby" && p.id === v.creatorId) && <span className="pill">Player</span>}
             {v.phase !== "lobby" && <Score score={p.score} />}
           </li>
         ))}
@@ -652,7 +654,7 @@ function Table({ v, send }: { v: View; send: Send }) {
             : <p className="banner big note"><span className="dots">Waiting on {host.name} to continue</span></p>)}
           {past.length > 0 && (
             <details>
-              <summary>Earlier words</summary>
+              <summary>Previous words</summary>
               <div className="stack">
                 {past.map((r, i) => ({ r, n: i + 1 })).reverse().map(({ r, n }) => (
                   <div key={n} className="stack" style={{ gap: 10 }}>

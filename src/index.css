@@ -138,7 +138,7 @@ aside .panel-head { justify-content: center; }
 @media (max-width: 820px) {
   .room { grid-template-columns: minmax(0, 1fr); }
 }
-/* under the table: earlier words on the left, Continue on the right */
+/* under the table: previous words on the left, Continue on the right */
 .table-foot::after { content: ""; display: table; clear: both; }
 .table-foot > .btn, .table-foot > .note { float: right; margin-left: 16px; }
 .table-foot > .btn { min-width: min(300px, 100%); }
@@ -240,4 +240,51 @@ details[open] summary { margin-bottom: 16px; }
 @media (prefers-reduced-motion: reduce) {
   .panel .clue:not(.empty), .panel .guesses .secret { animation: none; }
   .confetti { display: none; }
+}
+
+/* ---------- mobile polish: same look, friendlier on phones ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; }
+/* no double-tap zoom delay on anything you press */
+button, a, summary, input { touch-action: manipulation; }
+/* touch screens keep :hover after a tap; don't leave buttons brightened */
+@media (hover: none) {
+  .btn:hover:not(:disabled), details summary:hover, .help-x:hover, .pick button:hover { filter: none; }
+}
+/* keep clear of notches and the home bar */
+.wrap { padding-left: max(clamp(20px, 5vw, 48px), env(safe-area-inset-left)); padding-right: max(clamp(20px, 5vw, 48px), env(safe-area-inset-right)); }
+.room { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+.foot { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+@media (max-width: 820px), (max-height: 500px) { .toast { top: calc(16px + env(safe-area-inset-top)); } }
+@media (max-width: 640px) {
+  .wrap { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  .top { padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: 14px; }
+  .brand .chip, .brand .name { font-size: 24px; }
+  .panel { padding: 16px; gap: 14px; border-radius: 14px; }
+  .room { gap: 16px; }
+  .room > .stack, .room > .stack > .stack { gap: 16px !important; }
+  /* tallies: three across, hidden word on its own row underneath */
+  .progress { gap: 8px; }
+  .tally { flex: 1 1 0; min-width: 0; padding: 8px 6px 5px; }
+  .tally b { font-size: 26px; }
+  .tally span { font-size: 9px; letter-spacing: 0.08em; text-align: center; }
+  .progress .secret { flex-basis: 100%; min-height: 72px; }
+  .progress .secret b { font-size: 22px; }
+  .clues, .guesses { gap: 12px; }
+  .clue { padding: 16px 8px 10px; gap: 8px; }
+  .guesses .secret { padding: 16px 8px 10px; gap: 8px; }
+  /* clue / guess boxes: the field over a full-width button */
+  .panel form.row:has(#clue, #guess) .field { flex-basis: 100%; }
+  .panel form.row:has(#clue, #guess) .btn { flex: 1 1 100%; }
+  /* under the table: Continue full width on top, previous words below */
+  .table-foot > .btn, .table-foot > .note { float: none; margin: 0 0 14px; width: 100%; }
+  .table-foot > .note { text-align: center; padding-top: 0; }
+  .table-foot details summary { width: 100%; text-align: center; }
+  /* player list: labels and score stay on one line beside a wrapping name */
+  .players li { padding: 10px; gap: 8px; }
+  .pill { flex: none; }
+  .code-big { font-size: clamp(40px, 14vw, 64px); padding: 6px 16px; letter-spacing: 0.08em; }
+  .help { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); border-radius: 14px; }
+  .help h2 { padding: 0 44px 0 0; }
+  .sheet td, .sheet th { padding-left: 12px; padding-right: 12px; }
 }
