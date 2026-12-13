@@ -570,7 +570,8 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
           Rename
         </button>
       )}
-      <button className="btn small back" onClick={() => (v.phase === "lobby" && send({ t: "leave" }), go("/"))}>Leave</button>
+      {/* in the lobby, "Back home" sits under Start game instead */}
+      {v.phase !== "lobby" && <button className="btn small back" onClick={() => go("/")}>Leave</button>}
     </aside>
   );
 }
@@ -587,7 +588,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
   const qrDialog = useRef<HTMLDialogElement>(null);
   const [qr, setQr] = useState("");
   const showQr = () => {
-    if (!qr) QRCode.toDataURL(link, { width: 512, margin: 2 }).then(setQr);
+    if (!qr) QRCode.toDataURL(link, { width: 512, margin: 2, color: { dark: "#282800", light: "#efdfbf" } /* --card-ink on --card */ }).then(setQr);
     qrDialog.current?.showModal();
   };
   return (
@@ -601,7 +602,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       <dialog ref={qrDialog} className="help qr" aria-labelledby="qr-title" onClick={(e) => e.target === e.currentTarget && qrDialog.current?.close()}>
         <button type="button" className="help-x" aria-label="Close" onClick={() => qrDialog.current?.close()}>×</button>
         <div className="stack" style={{ gap: 20, alignItems: "center" }}>
-          <h2 id="qr-title" style={{ color: "var(--accent)", textAlign: "center" }}>Scan QR code!</h2>
+          <h2 id="qr-title" style={{ color: "var(--accent)", textAlign: "center", whiteSpace: "nowrap" }}>Scan QR code!</h2>
           {qr && <img src={qr} alt={`QR code for ${link}`} />}
         </div>
       </dialog>
@@ -614,14 +615,19 @@ function Lobby({ v, send }: { v: View; send: Send }) {
           {isCreator && (
             <button className="btn small" aria-label="More rounds" disabled={v.laps >= MAX_LAPS} onClick={() => send({ t: "laps", n: v.laps + 1 })}>+</button>
           )}
-          <span id="laps-label" style={{ fontSize: 28 }}>{v.laps === 1 ? "Round!" : "Rounds!"}</span>
+          {/* sized to fit "Rounds!" always, so the − and + buttons don't shift when it becomes "Round!" */}
+          <span id="laps-label" style={{ fontSize: 28, display: "inline-grid" }}>
+            <span style={{ gridArea: "1 / 1", visibility: "hidden" }} aria-hidden="true">Rounds!</span>
+            <span style={{ gridArea: "1 / 1", textAlign: "left" }}>{v.laps === 1 ? "Round!" : "Rounds!"}</span>
+          </span>
         </div>
       </div>
       {isCreator ? (
         <button className="btn" disabled={v.players.length < 2} onClick={() => send({ t: "start" })}>Start game</button>
       ) : (
-        <p className="muted dots" style={{ color: "var(--accent)", textAlign: "center" }}>Waiting for {nameOf(v, v.creatorId)} to start</p>
+        <p className="muted dots" style={{ color: "var(--accent)", textAlign: "center" }}>Waiting on {nameOf(v, v.creatorId)}</p>
       )}
+      <button className="btn back" onClick={() => (send({ t: "leave" }), go("/"))}>Back home</button>
     </section>
   );
 }
