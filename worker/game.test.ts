@@ -148,14 +148,14 @@ describe("guessing and scoring", () => {
     g.guess(s, b.id, "w");
     expect(g.readyToJudge(s)).toBe(true);
   });
-  test("correct guessers +1 and the turn ends", () => {
+  test("correct guessers +2 and the turn ends", () => {
     const s = game();
     const [a, b] = guessers(s);
     g.addClue(s, "x", 99);
     g.guess(s, a.id, "right");
     g.guess(s, b.id, "wrong");
     g.resolveRound(s, { [a.id]: true });
-    expect(a.score).toBe(1);
+    expect(a.score).toBe(2);
     expect(b.score).toBe(0);
     expect(g.host(s)!.score).toBe(0);
     g.advance(s);

@@ -304,7 +304,7 @@ function HowSteps() {
         Dealer runs out of clues - they only have 10! If the Dealer runs out, they lose and each player gets 2 points!
       </Step>
       <Step title="3: Guess time!">
-        If the Dealer hits 95% or more, the players have to guess the Dealer’s word. Whoever guesses right gets a point and
+        If the Dealer hits 95% or more, the players have to guess the Dealer’s word. Whoever guesses right gets 2 points and
         the Dealer’s turn ends. But if nobody guesses right, the Dealer wins AND goes back to Clue Time!
       </Step>
       <Step title="Dealer bonus?">

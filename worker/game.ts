@@ -314,7 +314,7 @@ export function resolveRound(s: State, correct: Record<string, boolean>) {
   r.guesses = Object.entries(s.pending).map(([playerId, g]) => ({ playerId, guess: g, correct: !!correct[playerId] }));
   s.pending = {};
   const winners = r.guesses.filter((g) => g.correct);
-  for (const g of winners) player(s, g.playerId)!.score += 1;
+  for (const g of winners) player(s, g.playerId)!.score += 2;
   if (!winners.length) host(s)!.score += s.rounds.length; // +1, +2, +3 by round
   s.phase = "roundEnd";
 }

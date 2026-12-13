@@ -22,11 +22,11 @@ As the Dealer, you’ll give clues to your word, and every clue has a score.  Cl
 
 ### **Guessing time\!**
 
-If the Dealer doesn’t run out of clues, players have to guess the Dealer’s word. Anyone who guesses right gets a point, but if nobody guesses right, the Dealer gets a point, AND gets to go again, giving even more clues\!
+If the Dealer doesn’t run out of clues, players have to guess the Dealer’s word. Anyone who guesses right gets 2 points, but if nobody guesses right, the Dealer gets a point, AND gets to go again, giving even more clues\!
 
 **Remove any mention of AI**
 
-| If your guess is correct you get... | \+1 POINT\! |
+| If your guess is correct you get... | \+2 POINTS\! |
 | :---- | ----: |
 | If the Dealer runs out of clues, every player gets... | \+2 POINTS\! |
 | If the Dealer tricks everyone on round 1, they get... | \+1 POINT\! |
