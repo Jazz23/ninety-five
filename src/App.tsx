@@ -538,7 +538,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
               </span>
               {/* the host can kick anyone, in the lobby or during the game; always left of the badges */}
               {isCreator && p.id !== v.me && v.phase !== "over" && (
-                <button className="btn tiny" aria-label={`Kick ${p.name}`} onClick={() => send({ t: "kick", id: p.id })}>Kick</button>
+                <button className="btn tiny danger" aria-label={`Kick ${p.name}`} onClick={() => send({ t: "kick", id: p.id })}>Kick</button>
               )}
               {p.id === v.hostId && <span className="pill acc">Dealer</span>}
               {v.phase === "lobby" && p.id === v.creatorId && <span className="pill acc">Host</span>}
