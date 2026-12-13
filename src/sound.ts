@@ -35,8 +35,12 @@ let ac: AudioContext | undefined;
 export const muted = () => localStorage.getItem("nf-mute") === "1";
 export function setMuted(m: boolean) {
   localStorage.setItem("nf-mute", m ? "1" : "0");
-  if (!m) return;
-  ac?.close().catch(() => {}); // cuts off anything still playing
+  if (m) drop(); // cuts off anything still playing
+}
+
+/** Throws the audio output away, so the next tap starts a fresh one. */
+function drop() {
+  ac?.close().catch(() => {});
   ac = undefined;
 }
 
@@ -187,10 +191,19 @@ export function playChange(was: View, now: View) {
   } else if (now.busy && !was.busy) play("scoring");
 }
 
+// When the last press woke or used the audio. A phone can leave an idle audio output "running" but silent, so a long-idle one is replaced.
+let lastPress = 0;
+const IDLE_MS = 30_000;
+
 // Phones only let sound start inside a tap, so wake the audio (with a silent blip, which iPhones need) on every press while it's asleep.
 function unlock() {
   touched = true;
-  if (ac?.state === "running") return;
+  const now = Date.now();
+  const idle = now - lastPress > IDLE_MS;
+  lastPress = now;
+  if (ac?.state === "running" && !idle) return;
+  // the same fix as turning Sound off and on: a fresh output instead of one that may have gone quiet
+  if (ac && idle) drop();
   const out = audio();
   if (!out) return;
   // the pop clip's first decode takes a moment, so start it now and the first button press isn't late or lost
@@ -201,6 +214,11 @@ function unlock() {
 }
 for (const type of ["pointerdown", "touchend", "keydown", "click"])
   document.addEventListener(type, unlock, { capture: true, passive: true });
+
+// Phones often leave the audio silent (while still saying "running") after a trip to another app, a locked screen or a call.
+// Throw it away on the way out, so the first tap back starts a fresh one, just like turning Sound off and on.
+document.addEventListener("visibilitychange", () => document.hidden && drop());
+addEventListener("pagehide", drop);
 
 // Every button and link pops (X, minus, Leave and Back home buttons lower), and every text box ticks.
 document.addEventListener("click", (e) => {
