@@ -221,7 +221,7 @@ details .guesses { margin-top: 12px; }
 .help::backdrop { background: rgb(5 15 12 / 0.7); }
 .help h2 { font-size: clamp(28px, 4vw, 40px); padding: 0 48px; }
 .qr { width: min(480px, calc(100vw - 32px)); }
-.qr h2 { font-size: clamp(20px, 6vw, 30px); padding: 0 44px; }
+.qr h2 { font-size: clamp(20px, 6vw, 30px); padding: 0 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; } /* as tall as the × so the gap under them matches How to play? */
 .qr img { display: block; width: 100%; max-width: 400px; aspect-ratio: 1; border-radius: 8px; image-rendering: pixelated; }
 .help-x { display: block; position: sticky; top: 0; z-index: 1; margin: 0 0 -44px auto; /* stays put while the pop-up scrolls */ width: 44px; height: 44px; border-radius: 8px; border: 0; font: 400 28px/1 var(--display); cursor: pointer; }
 .pick button, .linkish { user-select: none; -webkit-user-select: none; }

@@ -523,56 +523,60 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
     }
   });
   return (
-    <aside className="panel" aria-label="Players">
-      {v.phase === "lobby" ? <div className="panel-head"><span>{`${v.players.length}/${MAX_PLAYERS} players`}</span></div> : <div className="panel-head"><span>Room {v.code}</span></div>}
-      <ul className="players" ref={list}>
-        {ranked.map((p) => (
-          <li key={p.id} className={p.connected ? "" : "off"}>
-            <span className="nm">
-              {p.name}
-              {!p.connected && " is away"}
-            </span>
-            {p.id === v.hostId && <span className="pill acc">Dealer</span>}
-            {v.phase === "lobby" && p.id === v.creatorId && <span className="pill acc">Host</span>}
-            {/* the host can kick anyone in the lobby, and during the game anyone who is away */}
-            {isCreator && p.id !== v.me && (v.phase === "lobby" || (v.phase !== "over" && !p.connected)) && (
-              <button className="btn tiny" aria-label={`Kick ${p.name}`} onClick={() => send({ t: "kick", id: p.id })}>Kick</button>
-            )}
-            {v.phase === "guessing" && p.id !== v.hostId && <span className="pill">{p.guessed ? "Guessed" : "Thinking"}</span>}
-            {p.id !== v.hostId && results?.has(p.id) && (results.get(p.id) ? <span className="pill good">Correct</span> : <span className="pill bad">Wrong</span>)}
-            {/* everyone without another label is a plain player */}
-            {p.id !== v.hostId && v.phase !== "guessing" && !results?.has(p.id) && !(v.phase === "lobby" && p.id === v.creatorId) && <span className="pill">Player</span>}
-            {v.phase !== "lobby" && <Score score={p.score} />}
-          </li>
-        ))}
-      </ul>
-      {editing ? (
-        <form
-          className="row"
-          style={{ flexWrap: "nowrap" }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (draft.trim() && draft.trim() !== myName) send({ t: "rename", name: draft });
-            else setEditFrom(null);
-          }}
-        >
-          <label htmlFor="rename" className="sr" style={{ position: "absolute", left: -9999 }}>New name</label>
-          <input id="rename" className="field" style={{ height: 44, fontSize: 16 /* under 16, iPhones zoom in on it */ }} maxLength={13} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditFrom(null)} />
-          <button className="btn small" aria-label="Save name">
-            {/* drawn, chunky like Kaph's letters; the -3px undoes the button's top padding, which is for Kaph text */}
-            <svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true" style={{ display: "block", margin: "-3px auto 0" }}>
-              <path d="M3.5 9.5 8.5 14 18.5 4" fill="none" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
-            </svg>
+    <div className="stack" style={{ gap: 20 }}>
+      <aside className="panel" aria-label="Players">
+        {v.phase === "lobby" ? <div className="panel-head"><span>{`${v.players.length}/${MAX_PLAYERS} players`}</span></div> : <div className="panel-head"><span>Room {v.code}</span></div>}
+        <ul className="players" ref={list}>
+          {ranked.map((p) => (
+            <li key={p.id} className={p.connected ? "" : "off"}>
+              <span className="nm">
+                {p.name}
+                {!p.connected && " is away"}
+              </span>
+              {p.id === v.hostId && <span className="pill acc">Dealer</span>}
+              {v.phase === "lobby" && p.id === v.creatorId && <span className="pill acc">Host</span>}
+              {/* the host can kick anyone in the lobby, and during the game anyone who is away */}
+              {isCreator && p.id !== v.me && (v.phase === "lobby" || (v.phase !== "over" && !p.connected)) && (
+                <button className="btn tiny" aria-label={`Kick ${p.name}`} onClick={() => send({ t: "kick", id: p.id })}>Kick</button>
+              )}
+              {v.phase === "guessing" && p.id !== v.hostId && <span className="pill">{p.guessed ? "Guessed" : "Thinking"}</span>}
+              {p.id !== v.hostId && results?.has(p.id) && (results.get(p.id) ? <span className="pill good">Correct</span> : <span className="pill bad">Wrong</span>)}
+              {/* everyone without another label is a plain player */}
+              {p.id !== v.hostId && v.phase !== "guessing" && !results?.has(p.id) && !(v.phase === "lobby" && p.id === v.creatorId) && <span className="pill">Player</span>}
+              {v.phase !== "lobby" && <Score score={p.score} />}
+            </li>
+          ))}
+        </ul>
+        {editing ? (
+          <form
+            className="row"
+            style={{ flexWrap: "nowrap" }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (draft.trim() && draft.trim() !== myName) send({ t: "rename", name: draft });
+              else setEditFrom(null);
+            }}
+          >
+            <label htmlFor="rename" className="sr" style={{ position: "absolute", left: -9999 }}>New name</label>
+            <input id="rename" className="field" style={{ height: 44, fontSize: 16 /* under 16, iPhones zoom in on it */ }} maxLength={13} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setEditFrom(null)} />
+            <button className="btn small" aria-label="Save name">
+              {/* drawn, chunky like Kaph's letters; the -3px undoes the button's top padding, which is for Kaph text */}
+              <svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true" style={{ display: "block", margin: "-3px auto 0" }}>
+                <path d="M3.5 9.5 8.5 14 18.5 4" fill="none" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </form>
+        ) : (
+          <button className="btn small" onClick={() => (setDraft(myName ?? ""), setEditFrom(myName ?? null))}>
+            Rename
           </button>
-        </form>
-      ) : (
-        <button className="btn small" onClick={() => (setDraft(myName ?? ""), setEditFrom(myName ?? null))}>
-          Rename
-        </button>
-      )}
-      {/* in the lobby, "Back home" sits under Start game instead */}
-      {v.phase !== "lobby" && <button className="btn small back" onClick={() => go("/")}>Leave</button>}
-    </aside>
+        )}
+      </aside>
+      {/* Leave gets a panel of its own under the players */}
+      <div className="panel">
+        <button className="btn small back" onClick={() => (v.phase === "lobby" && send({ t: "leave" }), go("/"))}>Leave</button>
+      </div>
+    </div>
   );
 }
 
@@ -595,8 +599,11 @@ function Lobby({ v, send }: { v: View; send: Send }) {
     <section className="stack lobby">
       <span className="code-big">{v.code}</span>
       <div className="lobby-links">
-        {/* both buttons share the column evenly, so "Copied!" doesn't change the width */}
-        <button className="btn" onClick={copy} aria-live="polite">{copied ? "Copied!" : "Copy link"}</button>
+        {/* both buttons share the column evenly, and Copy link is always sized to fit both labels, so "Copied!" doesn't change the width */}
+        <button className="btn" onClick={copy} aria-live="polite" style={{ display: "inline-grid" }}>
+          <span style={{ gridArea: "1 / 1", visibility: copied ? "hidden" : undefined }} aria-hidden={copied}>Copy link</span>
+          <span style={{ gridArea: "1 / 1", visibility: copied ? undefined : "hidden" }} aria-hidden={!copied}>Copied!</span>
+        </button>
         <button className="btn" onClick={showQr}>QR code</button>
       </div>
       <dialog ref={qrDialog} className="help qr" aria-labelledby="qr-title" onClick={(e) => e.target === e.currentTarget && qrDialog.current?.close()}>
@@ -627,7 +634,6 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       ) : (
         <p className="muted dots" style={{ color: "var(--accent)", textAlign: "center" }}>Waiting on {nameOf(v, v.creatorId)}</p>
       )}
-      <button className="btn back" onClick={() => (send({ t: "leave" }), go("/"))}>Back home</button>
     </section>
   );
 }
