@@ -438,7 +438,7 @@ function Room({ code, name, onRename }: { code: string; name: string; onRename: 
   const inGame = v.phase !== "lobby" && v.phase !== "over";
   return (
     <main
-      className={`wrap room${inGame ? " game" : ""}`}
+      className={`wrap room${inGame ? " game" : ""}${v.phase === "lobby" ? " in-lobby" : ""}`}
       style={v.phase === "over" ? { gridTemplateColumns: "minmax(0, 1fr)" } : undefined}
     >
       <div className="stack" style={{ gap: 20 }}>
@@ -570,7 +570,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
           Rename
         </button>
       )}
-      {v.phase !== "lobby" && <button className="btn small back" onClick={() => go("/")}>Leave</button>}
+      <button className="btn small back" onClick={() => (v.phase === "lobby" && send({ t: "leave" }), go("/"))}>Leave</button>
     </aside>
   );
 }
@@ -591,37 +591,37 @@ function Lobby({ v, send }: { v: View; send: Send }) {
     qrDialog.current?.showModal();
   };
   return (
-    <section className="stack lobby" style={{ gap: 24 }}>
-      <div className="row" style={{ gap: 20 }}>
-        <span className="code-big">{v.code}</span>
+    <section className="stack lobby">
+      <span className="code-big">{v.code}</span>
+      <div className="lobby-links">
+        {/* both buttons share the column evenly, so "Copied!" doesn't change the width */}
         <button className="btn" onClick={copy} aria-live="polite">{copied ? "Copied!" : "Copy link"}</button>
-        <button className="btn" onClick={showQr}>Show QR code</button>
+        <button className="btn" onClick={showQr}>QR code</button>
       </div>
-      <dialog ref={qrDialog} className="help qr" aria-label="QR code" onClick={(e) => e.target === e.currentTarget && qrDialog.current?.close()}>
+      <dialog ref={qrDialog} className="help qr" aria-labelledby="qr-title" onClick={(e) => e.target === e.currentTarget && qrDialog.current?.close()}>
         <button type="button" className="help-x" aria-label="Close" onClick={() => qrDialog.current?.close()}>×</button>
-        <div className="stack" style={{ gap: 16, alignItems: "center" }}>
+        <div className="stack" style={{ gap: 20, alignItems: "center" }}>
+          <h2 id="qr-title" style={{ color: "var(--accent)", textAlign: "center" }}>Scan QR code!</h2>
           {qr && <img src={qr} alt={`QR code for ${link}`} />}
-          <span className="code-big">{v.code}</span>
         </div>
       </dialog>
-      <div className="row" role="group" aria-labelledby="laps-label">
-        {isCreator && (
-          <button className="btn small back" aria-label="Fewer rounds" disabled={v.laps <= 1} onClick={() => send({ t: "laps", n: v.laps - 1 })}>−</button>
-        )}
-        <span className="sc" style={{ fontFamily: "var(--display)", fontSize: 28, minWidth: 40, textAlign: "center" }} aria-live="polite">{v.laps}</span>
-        {isCreator && (
-          <button className="btn small" aria-label="More rounds" disabled={v.laps >= MAX_LAPS} onClick={() => send({ t: "laps", n: v.laps + 1 })}>+</button>
-        )}
-        <span id="laps-label" style={{ fontSize: 28 }}>{v.laps === 1 ? "Round!" : "Rounds!"}</span>
+      <div className="panel lobby-rounds">
+        <div className="row" role="group" aria-labelledby="laps-label">
+          {isCreator && (
+            <button className="btn small back" aria-label="Fewer rounds" disabled={v.laps <= 1} onClick={() => send({ t: "laps", n: v.laps - 1 })}>−</button>
+          )}
+          <span className="sc" style={{ fontFamily: "var(--display)", fontSize: 28, minWidth: 40, textAlign: "center" }} aria-live="polite">{v.laps}</span>
+          {isCreator && (
+            <button className="btn small" aria-label="More rounds" disabled={v.laps >= MAX_LAPS} onClick={() => send({ t: "laps", n: v.laps + 1 })}>+</button>
+          )}
+          <span id="laps-label" style={{ fontSize: 28 }}>{v.laps === 1 ? "Round!" : "Rounds!"}</span>
+        </div>
       </div>
-      <div className="row">
-        {isCreator ? (
-          <button className="btn" disabled={v.players.length < 2} onClick={() => send({ t: "start" })}>Start game</button>
-        ) : (
-          <p className="muted dots" style={{ color: "var(--accent)" }}>Waiting for {nameOf(v, v.creatorId)} to start</p>
-        )}
-        <button className="btn small back" onClick={() => (send({ t: "leave" }), go("/"))}>Leave</button>
-      </div>
+      {isCreator ? (
+        <button className="btn" disabled={v.players.length < 2} onClick={() => send({ t: "start" })}>Start game</button>
+      ) : (
+        <p className="muted dots" style={{ color: "var(--accent)", textAlign: "center" }}>Waiting for {nameOf(v, v.creatorId)} to start</p>
+      )}
     </section>
   );
 }

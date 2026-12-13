@@ -224,9 +224,19 @@ details .guesses { margin-top: 12px; }
 .qr img { display: block; width: 100%; max-width: 400px; aspect-ratio: 1; border-radius: 8px; image-rendering: pixelated; }
 .help-x { display: block; position: sticky; top: 0; z-index: 1; margin: 0 0 -44px auto; /* stays put while the pop-up scrolls */ width: 44px; height: 44px; border-radius: 8px; border: 0; font: 400 28px/1 var(--display); cursor: pointer; }
 .pick button, .linkish { user-select: none; -webkit-user-select: none; }
+/* lobby: one column as wide as the room code, beside the player panel, both centered on the screen */
+.room.in-lobby { grid-template-columns: max-content 300px; justify-content: center; }
+.lobby { gap: 20px; width: max-content; max-width: 100%; }
+.lobby .code-big { text-align: center; }
+.lobby-links { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lobby-rounds { align-items: center; }
+.lobby-rounds .row { justify-content: center; }
 .lobby p, .lobby #laps-label { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.03em; }
 @media (max-width: 820px) {
-  .lobby, .lobby .row { justify-content: center; align-items: center; text-align: center; }
+  .room.in-lobby { grid-template-columns: minmax(0, 1fr); }
+  .lobby { margin: 0 auto; }
+  .lobby { text-align: center; }
+  .lobby .row { justify-content: center; align-items: center; }
 }
 
 /* phones: new points also pop up mid-screen */
