@@ -216,6 +216,7 @@ details .guesses { margin-top: 12px; }
 /* subscribe page: wider card so the closing word doesn't wrap onto a line by itself */
 .ad-page.subscribe { width: min(100%, 680px); }
 .ad-page.subscribe .card p { text-wrap: pretty; }
+.popped-count { font: 400 clamp(40px, 10vw, 64px) var(--display); color: var(--accent); }
 .ad-slot { aspect-ratio: 16 / 9; width: 100%; display: grid; place-items: center; background: #000; color: var(--accent); font: 400 clamp(18px, 4vw, 28px) var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 
 /* rounds / dealer bonus tallies */
@@ -346,8 +347,6 @@ button, a, summary, input { touch-action: manipulation; }
   .table-foot > .btn, .table-foot > .note { float: none; margin: 0 0 14px; width: 100%; max-width: none; }
   .table-foot > .note { order: -1; justify-content: center; text-align: center; padding-top: 0; }
   .table-foot details summary { width: 100%; text-align: center; }
-  /* text cards (rules, Dealer bonus?, Don't want to see ads?): centered on phones */
-  .card { text-align: center; }
   /* player list: labels and score stay on one line beside a wrapping name */
   .players li { padding: 10px; gap: 8px; }
   .pill { flex: none; }

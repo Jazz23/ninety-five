@@ -1,5 +1,6 @@
-import { handleAuth } from "./auth.ts";
+import { currentUser, handleAuth } from "./auth.ts";
 export { Room } from "./room.ts";
+export { Account } from "./account.ts";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I/O/0/1
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => ALPHABET[b % ALPHABET.length]).join("");
@@ -9,6 +10,19 @@ export default {
     const url = new URL(request.url);
     const auth = await handleAuth(request, env, url);
     if (auth) return auth;
+
+    // confetti popped by the signed-in user: GET the total, POST { n } to add n pops
+    if (url.pathname === "/api/confetti") {
+      const user = await currentUser(request, env);
+      if (!user) return new Response(null, { status: 401 });
+      const account = env.ACCOUNT.getByName(user.sub);
+      if (request.method === "GET") return Response.json({ popped: await account.confetti() });
+      if (request.method === "POST") {
+        const { n } = await request.json<{ n: unknown }>().catch(() => ({ n: 0 }));
+        if (!Number.isInteger(n) || (n as number) < 1 || (n as number) > 1000) return new Response("bad count", { status: 400 });
+        return Response.json({ popped: await account.addConfetti(n as number) });
+      }
+    }
 
     if (url.pathname === "/api/rooms" && request.method === "POST") {
       for (let i = 0; i < 10; i++) {

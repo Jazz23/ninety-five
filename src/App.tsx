@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { MAX_PLAYERS, MAX_ROUNDS, badClue, type View } from "../worker/game";
 import QRCode from "qrcode";
 import { muted, play, playChange, setMuted } from "./sound";
@@ -33,6 +33,39 @@ function usePath() {
 
 type User = { signedIn: true } | null; // the email is never sent to or shown on the site
 
+// Who's signed in, shared by every page: undefined until /api/me answers.
+let me: User | undefined;
+const meListeners = new Set<() => void>();
+function setMe(u: User) {
+  me = u;
+  for (const f of meListeners) f();
+}
+fetch("/api/me").then((r) => (r.ok ? r.json() : null)).then(setMe, () => setMe(null));
+
+const subscribeMe = (f: () => void) => (meListeners.add(f), () => void meListeners.delete(f));
+const useUser = () => useSyncExternalStore(subscribeMe, () => me);
+
+// Confetti popped while signed in, sent to the server in batches.
+let unsentPops = 0;
+let popTimer: ReturnType<typeof setTimeout> | undefined;
+const popListeners = new Set<() => void>();
+async function flushPops() {
+  clearTimeout(popTimer);
+  popTimer = undefined;
+  while (unsentPops) {
+    const n = Math.min(unsentPops, 1000); // the server takes up to 1000 at a time
+    unsentPops -= n;
+    await fetch("/api/confetti", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ n }), keepalive: true }).catch(() => {});
+  }
+}
+function countPop() {
+  if (!me) return;
+  unsentPops++;
+  for (const f of popListeners) f();
+  popTimer ??= setTimeout(flushPops, 2000);
+}
+addEventListener("pagehide", () => void flushPops());
+
 export default function App() {
   const path = usePath();
   const code = path.match(/^\/r\/([A-Za-z0-9]{4})$/)?.[1]?.toUpperCase();
@@ -41,13 +74,14 @@ export default function App() {
   return (
     <>
       <Header inGame={!!code} />
-      {code || adCode || path === "/signin" || path === "/subscribe"
+      {code || adCode || path === "/signin" || path === "/subscribe" || path === "/account"
         ? <meta name="robots" content="noindex" />
         : <link rel="canonical" href={`${SITE}${path === "/privacy" ? "/privacy" : "/"}`} />}
       {code ? <RoomGate code={code} />
         : adCode ? <AdPage code={adCode} />
         : path === "/subscribe" ? <Subscribe />
         : path === "/signin" ? <SignIn />
+        : path === "/account" ? <Account />
         : path === "/privacy" ? <Privacy />
         : <Landing />}
       {!code && path !== "/privacy" && <footer className="foot"><a href="/privacy" onClick={(e) => (e.preventDefault(), go("/privacy"))}>Privacy policy</a></footer>}
@@ -57,15 +91,8 @@ export default function App() {
 
 function Header({ inGame }: { inGame: boolean }) {
   const help = useRef<HTMLDialogElement>(null);
-  const [user, setUser] = useState<User>(null);
+  const user = useUser();
   const [quiet, setQuiet] = useState(muted);
-  useEffect(() => {
-    fetch("/api/me").then((r) => (r.ok ? r.json() : null)).then(setUser, () => {});
-  }, []);
-  const signOut = async () => {
-    await fetch("/auth/signout", { method: "POST" });
-    setUser(null);
-  };
   return (
     <header className="wrap top">
       <a className="brand" href="/" onClick={(e) => (e.preventDefault(), location.pathname === "/" ? (shake(e.currentTarget), dropConfetti()) : go("/"))}>
@@ -78,7 +105,7 @@ function Header({ inGame }: { inGame: boolean }) {
           <button type="button" className="linkish" onClick={() => help.current?.showModal()}>How to play?</button>
         )}
         {user ? (
-          <button type="button" className="linkish" onClick={signOut}>Sign out</button>
+          !inGame && <a href="/account" onClick={(e) => (e.preventDefault(), go("/account"))}>Account</a>
         ) : (
           !inGame && <a href="/signin" onClick={(e) => (e.preventDefault(), go("/signin"))}>Sign in</a>
         )}
@@ -116,6 +143,51 @@ function SignIn() {
   );
 }
 
+/* ---------- Account page: signed-in users only ---------- */
+
+function Account() {
+  const user = useUser();
+  const [popped, setPopped] = useState<number | null>(null);
+  useEffect(() => {
+    if (user === null) go("/signin"); // not signed in
+  }, [user]);
+  useEffect(() => {
+    if (!user) return;
+    let stale = false;
+    // send any pops still waiting first, so the total includes them
+    flushPops().then(() => fetch("/api/confetti")).then((r) => (r.ok ? r.json() : null)).then((d: { popped: number } | null) => {
+      if (!stale && d) setPopped(d.popped + unsentPops);
+    }, () => {});
+    // pops on this page count up right away
+    const bump = () => setPopped((p) => (p === null ? p : p + 1));
+    popListeners.add(bump);
+    return () => {
+      stale = true;
+      popListeners.delete(bump);
+    };
+  }, [user]);
+  const signOut = async () => {
+    await flushPops();
+    await fetch("/auth/signout", { method: "POST" });
+    setMe(null);
+    go("/");
+  };
+  if (!user) return null;
+  return (
+    <main className="wrap">
+      <div className="panel stack" style={{ gap: 16, maxWidth: 540, margin: "0 auto" }}>
+        <h2 style={{ color: "var(--accent)" }}>Account</h2>
+        <p>Confetti popped</p>
+        <b className="popped-count">{popped === null ? "…" : popped.toLocaleString()}</b>
+      </div>
+      {/* Sign out gets a panel of its own under the confetti panel */}
+      <div className="panel" style={{ maxWidth: 540, margin: "20px auto 0" }}>
+        <button type="button" className="btn back leave" onClick={signOut}>Sign out</button>
+      </div>
+    </main>
+  );
+}
+
 /* ---------- Ad ("commercial") page: the host only, between creating a room (or playing again) and the lobby ---------- */
 
 function AdPage({ code }: { code: string }) {
@@ -143,8 +215,8 @@ function Subscribe() {
           Thanks for playing! Advertisements help us keep the site running, but we know how obnoxious they can be
           sometimes. So check it out: if you pay $1, you can skip the ads for the next 100 games you play!
         </Step>
-        {/* payment isn't hooked up yet: for now it leads to the sign-in page */}
-        <button type="button" className="btn" onClick={() => go("/signin")}>Skip the ads!</button>
+        {/* payment isn't hooked up yet: for now it leads to the sign-in page, or the account page when signed in */}
+        <button type="button" className="btn" onClick={() => go(me ? "/account" : "/signin")}>Skip the ads!</button>
         <button type="button" className="btn back leave" onClick={() => go("/")}>Back home</button>
       </div>
     </main>
@@ -897,6 +969,7 @@ function popConfetti(layer: HTMLElement, e: PointerEvent) {
     // up to 10px off still counts: the pieces are small and moving
     if (e.clientX > r.left - 10 && e.clientX < r.right + 10 && e.clientY > r.top - 10 && e.clientY < r.bottom + 10) {
       el.classList.add("popped");
+      countPop();
       play("pop", 1 + Math.random() * 0.12); // at or a little above normal pitch
       explode(layer, (r.left + r.right) / 2, (r.top + r.bottom) / 2, piece.style.background);
     }
