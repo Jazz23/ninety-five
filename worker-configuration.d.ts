@@ -9,6 +9,7 @@ interface __BaseEnv_Env {
 	SESSION_SECRET: string;
 	REVEAL_MODEL: string;
 	ROOM: DurableObjectNamespace<import("./worker/index").Room>;
+	ACCOUNT: DurableObjectNamespace<import("./worker/index").Account>;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
