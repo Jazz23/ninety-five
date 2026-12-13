@@ -140,8 +140,8 @@ function Subscribe() {
           Thanks for playing! Advertisements help us keep the site running, but we know how obnoxious they can be
           sometimes. So check it out: if you pay $1, you can skip the ads for the next 100 games you play!
         </Step>
-        {/* not hooked up yet */}
-        <button type="button" className="btn" disabled>Skip the ads!</button>
+        {/* payment isn't hooked up yet: for now it leads to the sign-in page */}
+        <button type="button" className="btn" onClick={() => go("/signin")}>Skip the ads!</button>
         <button type="button" className="btn" onClick={() => go("/")}>Back home</button>
       </div>
     </main>
