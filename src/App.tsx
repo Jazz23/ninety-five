@@ -589,6 +589,8 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     });
+  // The room code starts blurred, so it isn't shown to anyone watching the screen until asked for.
+  const [shown, setShown] = useState(false);
   const qrDialog = useRef<HTMLDialogElement>(null);
   const [qr, setQr] = useState("");
   const showQr = () => {
@@ -597,7 +599,14 @@ function Lobby({ v, send }: { v: View; send: Send }) {
   };
   return (
     <section className="stack lobby">
-      <span className="code-big">{v.code}</span>
+      {/* sized to fit both labels, so the button doesn't change width when toggled */}
+      <button className="btn" onClick={() => setShown(!shown)} aria-pressed={shown} style={{ display: "inline-grid", placeItems: "center" }}>
+        <span style={{ gridArea: "1 / 1", visibility: shown ? "hidden" : undefined }} aria-hidden={shown}>Show room code</span>
+        <span style={{ gridArea: "1 / 1", visibility: shown ? undefined : "hidden" }} aria-hidden={!shown}>Hide room code</span>
+      </button>
+      <span className="code-big">
+        <span className={`code-text${shown ? "" : " hidden"}`} aria-hidden={!shown}>{v.code}</span>
+      </span>
       <div className="lobby-links">
         {/* both buttons share the column evenly, and Copy link is always sized to fit both labels, so "Copied!" doesn't change the width */}
         <button className="btn" onClick={copy} aria-live="polite" style={{ display: "inline-grid", placeItems: "center" }}>
@@ -609,7 +618,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       <dialog ref={qrDialog} className="help qr" aria-labelledby="qr-title" onClick={(e) => e.target === e.currentTarget && qrDialog.current?.close()}>
         <button type="button" className="help-x" aria-label="Close" onClick={() => qrDialog.current?.close()}>×</button>
         <div className="stack" style={{ gap: 20, alignItems: "center" }}>
-          <h2 id="qr-title" style={{ color: "var(--accent)", textAlign: "center", whiteSpace: "nowrap" }}>Scan QR code!</h2>
+          <h2 id="qr-title" style={{ color: "var(--accent)", textAlign: "center", whiteSpace: "nowrap" }}>Scan the code!</h2>
           {qr && <img src={qr} alt={`QR code for ${link}`} />}
         </div>
       </dialog>
