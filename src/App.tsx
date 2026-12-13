@@ -107,7 +107,7 @@ function SignIn() {
         <p>Optional. Every game works without an account.</p>
         {failed && <p className="toast" role="alert">Google sign-in didn’t finish. Try again?</p>}
         <a className="btn" href="/auth/google" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Sign in with Google</a>
-        <button type="button" className="btn small back" onClick={() => go("/")}>Back home</button>
+        <button type="button" className="btn back" onClick={() => go("/")}>Back home</button>
       </div>
     </main>
   );
@@ -600,7 +600,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       <span className="code-big">{v.code}</span>
       <div className="lobby-links">
         {/* both buttons share the column evenly, and Copy link is always sized to fit both labels, so "Copied!" doesn't change the width */}
-        <button className="btn" onClick={copy} aria-live="polite" style={{ display: "inline-grid" }}>
+        <button className="btn" onClick={copy} aria-live="polite" style={{ display: "inline-grid", placeItems: "center" }}>
           <span style={{ gridArea: "1 / 1", visibility: copied ? "hidden" : undefined }} aria-hidden={copied}>Copy link</span>
           <span style={{ gridArea: "1 / 1", visibility: copied ? undefined : "hidden" }} aria-hidden={!copied}>Copied!</span>
         </button>
