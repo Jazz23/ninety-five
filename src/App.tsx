@@ -135,10 +135,10 @@ function AdPage({ code }: { code: string }) {
 function Subscribe() {
   return (
     <main className="wrap">
-      <div className="ad-page">
+      <div className="ad-page subscribe">
         <Step title="Don’t want to see ads?">
-          Thank you for playing! We love Hit 95 just as much as you do, but we have to rely on advertisements to keep the
-          site up and running. If you don’t want to see ads, all it takes is one dollar a month. Thank you!
+          Thanks for playing! Advertisements help us keep the site running, but we know how obnoxious they can be
+          sometimes. So check it out: if you pay $1, you can skip the ads for the next 100 games you play!
         </Step>
         {/* not hooked up yet */}
         <button type="button" className="btn" disabled>Sign up</button>
