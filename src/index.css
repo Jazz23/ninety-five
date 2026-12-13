@@ -229,15 +229,15 @@ details .guesses { margin-top: 12px; }
 .room.in-lobby { grid-template-columns: max-content 300px; justify-content: center; }
 .lobby { gap: 20px; width: max-content; max-width: 100%; }
 .lobby .code-big { text-align: center; letter-spacing: 0; }
-/* the room code: a cell per letter, all the same width, holding the letter and the circle it hides behind */
+/* the room code: a cell per letter, all the same width, holding the letter and the fake squiggly glyph it hides behind */
 .code-text { display: inline-flex; gap: 0.12em; vertical-align: top; }
 .code-char { display: inline-grid; place-items: center; width: 1em; }
 .code-char > * { grid-area: 1 / 1; transition: opacity 300ms ease-in-out, transform 300ms ease-in-out, filter 300ms ease-in-out, border-radius 300ms ease-in-out; }
 .code-char b { font-weight: inherit; }
-.code-dot { width: 1.05em; height: 1.05em; border-radius: 50%; background: currentColor; opacity: 0; transform: scale(1.6, 1.4); filter: blur(6px); }
+.code-dot { width: 1em; height: 1em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: scale(1.4); filter: blur(6px); }
 .code-text.hidden { user-select: none; -webkit-user-select: none; }
 .code-text.hidden b { opacity: 0; transform: scale(0.5); filter: blur(10px); }
-.code-text.hidden .code-dot { opacity: 1; transform: none; filter: blur(0.22em); } /* a heavy blur on the big circles, just for looks */
+.code-text.hidden .code-dot { opacity: 1; transform: none; filter: blur(0.03em); } /* a soft blur on the squiggles, just for looks */
 @media (prefers-reduced-motion: reduce) { .code-char > * { transition: none; } }
 .lobby-links { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .lobby-rounds { align-items: center; }
