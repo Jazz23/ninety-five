@@ -83,7 +83,7 @@ export class Room extends DurableObject<Env> {
         err = g.setLaps(s, id, Number(msg.n));
         break;
       case "start":
-        err = g.start(s, id, NOUNS);
+        err = g.start(s, id, NOUNS, Math.random, this.connected());
         break;
       case "pick":
         err = g.pick(s, id, word);
@@ -99,7 +99,7 @@ export class Room extends DurableObject<Env> {
         else g.advance(s);
         break;
       case "again":
-        err = g.playAgain(s);
+        err = g.playAgain(s, id);
         break;
       case "skip":
         err = g.skip(s, id, this.connected());

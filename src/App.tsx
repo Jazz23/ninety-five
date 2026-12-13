@@ -533,6 +533,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
                 {p.name}
                 {!p.connected && " is away"}
               </span>
+              {v.phase === "lobby" && v.onResults.includes(p.id) && <span className="pill">On results</span>}
               {p.id === v.hostId && <span className="pill acc">Dealer</span>}
               {v.phase === "lobby" && p.id === v.creatorId && <span className="pill acc">Host</span>}
               {/* the host can kick anyone in the lobby, and during the game anyone who is away */}
@@ -542,7 +543,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
               {v.phase === "guessing" && p.id !== v.hostId && <span className="pill">{p.guessed ? "Guessed" : "Thinking"}</span>}
               {p.id !== v.hostId && results?.has(p.id) && (results.get(p.id) ? <span className="pill good">Correct</span> : <span className="pill bad">Wrong</span>)}
               {/* everyone without another label is a plain player */}
-              {p.id !== v.hostId && v.phase !== "guessing" && !results?.has(p.id) && !(v.phase === "lobby" && p.id === v.creatorId) && <span className="pill">Player</span>}
+              {p.id !== v.hostId && v.phase !== "guessing" && !results?.has(p.id) && !(v.phase === "lobby" && (p.id === v.creatorId || v.onResults.includes(p.id))) && <span className="pill">Player</span>}
               {v.phase !== "lobby" && <Score score={p.score} />}
             </li>
           ))}
@@ -583,6 +584,9 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
 function Lobby({ v, send }: { v: View; send: Send }) {
   const isCreator = v.me === v.creatorId;
   const link = `${location.origin}/r/${v.code}`;
+  const away = v.players.find((p) => !p.connected);
+  const viewing = v.players.find((p) => v.onResults.includes(p.id));
+  const notReady = away ? `${away.name} is away` : viewing ? `${viewing.name} is still on the results` : null;
   const [copied, setCopied] = useState(false);
   const copy = () =>
     navigator.clipboard.writeText(link).then(() => {
@@ -646,7 +650,11 @@ function Lobby({ v, send }: { v: View; send: Send }) {
         </div>
       </div>
       {isCreator ? (
-        <button className="btn" disabled={v.players.length < 2} onClick={() => send({ t: "start" })}>Start game</button>
+        <>
+          {/* everyone must be here and back from the last game's results before the game can start */}
+          <button className="btn" disabled={v.players.length < 2 || !!notReady} onClick={() => send({ t: "start" })}>Start game</button>
+          {notReady && <p className="muted" style={{ textAlign: "center" }}>{notReady}</p>}
+        </>
       ) : (
         <p className="muted dots" style={{ color: "var(--accent)", textAlign: "center", fontSize: "clamp(15px, 1.8vw, 19px)" /* as big as the gameplay "Waiting on" note */ }}>Waiting on {nameOf(v, v.creatorId)}</p>
       )}
@@ -837,7 +845,7 @@ function Over({ v, send }: { v: View; send: Send }) {
       </section>
       <div className="row" style={{ justifyContent: "center" }}>
         <button className="btn" onClick={() => send({ t: "again" })}>Play again</button>
-        <button className="btn back" onClick={() => go("/")}>Back home</button>
+        <button className="btn back" onClick={() => (send({ t: "leave" }), go("/"))}>Back home</button>
       </div>
     </section>
   );
