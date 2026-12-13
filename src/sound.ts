@@ -31,17 +31,29 @@ const GAINS: Record<keyof typeof SOUNDS, number> = {
 };
 
 let ac: AudioContext | undefined;
+// When (on ac's clock) the last sound scheduled on it ends, so it's never thrown away mid-sound.
+let endsAt = 0;
+/** Notes that a sound on the current output lasts until `end` (on its clock). */
+const busy = (end: number) => void (endsAt = Math.max(endsAt, end));
+/** Seconds until everything playing now has finished. */
+const left = () => (ac ? Math.max(0, endsAt - ac.currentTime) : 0);
 // Read fresh each time, so muting also covers the game's other open tabs.
 export const muted = () => localStorage.getItem("nf-mute") === "1";
 export function setMuted(m: boolean) {
   localStorage.setItem("nf-mute", m ? "1" : "0");
-  if (m) drop(); // cuts off anything still playing
+  if (m) drop(true); // turning Sound off cuts off anything still playing
 }
 
-/** Throws the audio output away, so the next tap starts a fresh one. */
-function drop() {
-  ac?.close().catch(() => {});
+/** Throws the audio output away, so the next sound starts a fresh one.
+ * Whatever is still playing on the old one gets to finish first, unless `now` (muting) says to cut it off. */
+function drop(now = false) {
+  const old = ac;
+  const wait = now ? 0 : left();
   ac = undefined;
+  endsAt = 0;
+  if (!old) return;
+  if (wait > 0) setTimeout(() => old.close().catch(() => {}), wait * 1000 + 100);
+  else old.close().catch(() => {});
 }
 
 // Set on the first tap, click or key press. Older iPhones have no navigator.userActivation, so it can't be relied on alone.
@@ -56,6 +68,7 @@ function audio() {
     const session = (navigator as { audioSession?: { type: string } }).audioSession;
     if (session) session.type = "playback";
     ac = new AudioContext();
+    endsAt = 0;
   }
   if (ac.state !== "running") {
     // A phone can leave the audio stuck ("interrupted" after a call or a trip to another app, or a resume refused outside a tap).
@@ -102,6 +115,7 @@ function pop(ac: AudioContext, buffer: AudioBuffer, low: boolean) {
   const clip = new AudioBufferSourceNode(ac, { buffer, playbackRate: low ? 0.8 - Math.random() * 0.1 : 1 + Math.random() * 0.12 });
   clip.connect(gain).connect(ac.destination);
   clip.start();
+  busy(ac.currentTime + buffer.duration / clip.playbackRate.value);
 }
 
 /** A card sliding across the table: a short burst of noise swept upward. */
@@ -123,6 +137,7 @@ function swish() {
   gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
   noise.connect(filter).connect(gain).connect(ac.destination);
   noise.start(t);
+  busy(t + len);
 }
 
 /** A rubber stamp hitting the table: a low thud under a short, muffled smack. Made here, so there's no license to worry about.
@@ -142,6 +157,7 @@ function stamp() {
   smack.gain.exponentialRampToValueAtTime(0.0001, t + len);
   noise.connect(filter).connect(smack).connect(ac.destination);
   noise.start(t);
+  busy(t + len);
   playNotes([{ f: 170, to: 55, len: 0.16 }], 0.3);
 }
 
@@ -161,6 +177,7 @@ function playNotes(notes: Note[], volume: number, rate = 1) {
     osc.connect(gain).connect(ac.destination);
     osc.start(t);
     osc.stop(t + len);
+    busy(t + len);
   }
 }
 
@@ -223,7 +240,16 @@ addEventListener("pagehide", drop);
 // Every button and link pops (X, minus, Leave and Back home buttons lower), and every text box ticks.
 document.addEventListener("click", (e) => {
   const pressed = (e.target as Element).closest("a, button, summary");
-  if (pressed) bubble(pressed.matches(".help-x, .back")).catch(() => {});
+  if (!pressed) return;
+  bubble(pressed.matches(".help-x, .back")).catch(() => {});
+  // A link that leaves the page (like Sign in with Google) would cut its pop short, so it waits for the pop to finish.
+  const wait = left();
+  if (wait > 0 && pressed instanceof HTMLAnchorElement && pressed.href && !e.defaultPrevented && e.button === 0
+    && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (!pressed.target || pressed.target === "_self") && !pressed.hasAttribute("download")) {
+    e.preventDefault();
+    const href = pressed.href;
+    setTimeout(() => location.assign(href), wait * 1000);
+  }
 });
 document.addEventListener("input", () => play("type", 1 - Math.random() * 0.15));
 
