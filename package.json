@@ -13,12 +13,14 @@
 		"calibrate": "bun scripts/calibrate.ts"
 	},
 	"dependencies": {
+		"qrcode": "^1.5.4",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1"
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "^1.72.1",
 		"@types/node": "^26.6.11",
+		"@types/qrcode": "^1.5.6",
 		"@types/react": "^19.3.0",
 		"@types/react-dom": "^19.3.0",
 		"@vitejs/devtools": "^0.8.3",

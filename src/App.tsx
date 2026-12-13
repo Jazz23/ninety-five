@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MAX_PLAYERS, MAX_ROUNDS, badClue, type View } from "../worker/game";
+import QRCode from "qrcode";
 import { muted, play, playChange, setMuted } from "./sound";
 
 const MAX_CLUES = 10;
@@ -575,12 +576,26 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     });
+  const qrDialog = useRef<HTMLDialogElement>(null);
+  const [qr, setQr] = useState("");
+  const showQr = () => {
+    if (!qr) QRCode.toDataURL(link, { width: 512, margin: 2 }).then(setQr);
+    qrDialog.current?.showModal();
+  };
   return (
     <section className="stack lobby" style={{ gap: 24 }}>
       <div className="row" style={{ gap: 20 }}>
         <span className="code-big">{v.code}</span>
         <button className="btn" onClick={copy} aria-live="polite">{copied ? "Copied!" : "Copy link"}</button>
+        <button className="btn" onClick={showQr}>Show QR code</button>
       </div>
+      <dialog ref={qrDialog} className="help qr" aria-label="QR code" onClick={(e) => e.target === e.currentTarget && qrDialog.current?.close()}>
+        <button type="button" className="help-x" aria-label="Close" onClick={() => qrDialog.current?.close()}>×</button>
+        <div className="stack" style={{ gap: 16, alignItems: "center" }}>
+          {qr && <img src={qr} alt={`QR code for ${link}`} />}
+          <span className="code-big">{v.code}</span>
+        </div>
+      </dialog>
       <div className="row" role="group" aria-labelledby="laps-label">
         {isCreator && (
           <button className="btn small back" aria-label="Fewer rounds" disabled={v.laps <= 1} onClick={() => send({ t: "laps", n: v.laps - 1 })}>−</button>
