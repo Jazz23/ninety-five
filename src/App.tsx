@@ -536,12 +536,12 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
                 {p.name}
                 {away && " is away"}
               </span>
-              {p.id === v.hostId && <span className="pill acc">Dealer</span>}
-              {v.phase === "lobby" && p.id === v.creatorId && <span className="pill acc">Host</span>}
-              {/* the host can kick anyone, in the lobby or during the game */}
+              {/* the host can kick anyone, in the lobby or during the game; always left of the badges */}
               {isCreator && p.id !== v.me && v.phase !== "over" && (
                 <button className="btn tiny" aria-label={`Kick ${p.name}`} onClick={() => send({ t: "kick", id: p.id })}>Kick</button>
               )}
+              {p.id === v.hostId && <span className="pill acc">Dealer</span>}
+              {v.phase === "lobby" && p.id === v.creatorId && <span className="pill acc">Host</span>}
               {v.phase === "guessing" && p.id !== v.hostId && <span className="pill">{p.guessed ? "Guessed" : "Thinking"}</span>}
               {p.id !== v.hostId && results?.has(p.id) && (results.get(p.id) ? <span className="pill good">Correct</span> : <span className="pill bad">Wrong</span>)}
               {/* everyone without another label is a plain player */}
@@ -588,7 +588,6 @@ function Lobby({ v, send }: { v: View; send: Send }) {
   const isCreator = v.me === v.creatorId;
   const link = `${location.origin}/r/${v.code}`;
   const away = v.players.find((p) => !p.connected || v.onResults.includes(p.id)); // still on the results counts as away
-  const notReady = away ? `${away.name} is away` : null;
   const [copied, setCopied] = useState(false);
   const copy = () =>
     navigator.clipboard.writeText(link).then(() => {
@@ -654,8 +653,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       {isCreator ? (
         <>
           {/* everyone must be here and back from the last game's results before the game can start */}
-          <button className="btn" disabled={v.players.length < 2 || !!notReady} onClick={() => send({ t: "start" })}>Start game</button>
-          {notReady && <p className="muted" style={{ textAlign: "center" }}>{notReady}</p>}
+          <button className="btn" disabled={v.players.length < 2 || !!away} onClick={() => send({ t: "start" })}>Start game</button>
         </>
       ) : (
         <p className="muted dots" style={{ color: "var(--accent)", textAlign: "center", fontSize: "clamp(15px, 1.8vw, 19px)" /* as big as the gameplay "Waiting on" note */ }}>Waiting on {nameOf(v, v.creatorId)}</p>
