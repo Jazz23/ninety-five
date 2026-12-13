@@ -137,7 +137,7 @@ function Subscribe() {
     <main className="wrap">
       <div className="ad-page">
         <Step title="Don’t want to see ads?">
-          Thank you for playing! We love this game just as much as you do, but we have to rely on advertisements to keep the
+          Thank you for playing! We love Hit 95 just as much as you do, but we have to rely on advertisements to keep the
           site up and running. If you don’t want to see ads, all it takes is one dollar a month. Thank you!
         </Step>
         {/* not hooked up yet */}
@@ -525,7 +525,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
   return (
     <div className="stack" style={{ gap: 20 }}>
       <aside className="panel" aria-label="Players">
-        {v.phase === "lobby" ? <div className="panel-head"><span>{`${v.players.length}/${MAX_PLAYERS} players`}</span></div> : <div className="panel-head"><span>Room {v.code}</span></div>}
+        {v.phase === "lobby" && <div className="panel-head"><span>{`${v.players.length}/${MAX_PLAYERS} players`}</span></div>}
         <ul className="players" ref={list}>
           {ranked.map((p) => (
             <li key={p.id} className={p.connected ? "" : "off"}>
@@ -589,7 +589,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     });
-  // The room code starts blurred, so it isn't shown to anyone watching the screen until asked for.
+  // The room code starts hidden as a circle per letter, so it isn't shown to anyone watching the screen until asked for.
   const [shown, setShown] = useState(false);
   const qrDialog = useRef<HTMLDialogElement>(null);
   const [qr, setQr] = useState("");
@@ -605,7 +605,15 @@ function Lobby({ v, send }: { v: View; send: Send }) {
         <span style={{ gridArea: "1 / 1", visibility: shown ? undefined : "hidden" }} aria-hidden={!shown}>Hide room code</span>
       </button>
       <span className="code-big">
-        <span className={`code-text${shown ? "" : " hidden"}`} aria-hidden={!shown}>{v.code}</span>
+        {/* each letter sits over its own circle, in a fixed-width cell so the hidden code gives nothing away; toggling morphs one into the other */}
+        <span className={`code-text${shown ? "" : " hidden"}`} aria-hidden={!shown}>
+          {[...v.code].map((c, i) => (
+            <span key={i} className="code-char">
+              <i className="code-dot" />
+              <b>{c}</b>
+            </span>
+          ))}
+        </span>
       </span>
       <div className="lobby-links">
         {/* both buttons share the column evenly, and Copy link is always sized to fit both labels, so "Copied!" doesn't change the width */}
@@ -615,10 +623,9 @@ function Lobby({ v, send }: { v: View; send: Send }) {
         </button>
         <button className="btn" onClick={showQr}>QR code</button>
       </div>
-      <dialog ref={qrDialog} className="help qr" aria-labelledby="qr-title" onClick={(e) => e.target === e.currentTarget && qrDialog.current?.close()}>
+      <dialog ref={qrDialog} className="help qr" aria-label="QR code" onClick={(e) => e.target === e.currentTarget && qrDialog.current?.close()}>
         <button type="button" className="help-x" aria-label="Close" onClick={() => qrDialog.current?.close()}>×</button>
         <div className="stack" style={{ gap: 20, alignItems: "center" }}>
-          <h2 id="qr-title" style={{ color: "var(--accent)", textAlign: "center", whiteSpace: "nowrap" }}>Scan the code!</h2>
           {qr && <img src={qr} alt={`QR code for ${link}`} />}
         </div>
       </dialog>
@@ -641,7 +648,7 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       {isCreator ? (
         <button className="btn" disabled={v.players.length < 2} onClick={() => send({ t: "start" })}>Start game</button>
       ) : (
-        <p className="muted dots" style={{ color: "var(--accent)", textAlign: "center" }}>Waiting on {nameOf(v, v.creatorId)}</p>
+        <p className="muted dots" style={{ color: "var(--accent)", textAlign: "center", fontSize: "clamp(15px, 1.8vw, 19px)" /* as big as the gameplay "Waiting on" note */ }}>Waiting on {nameOf(v, v.creatorId)}</p>
       )}
     </section>
   );
