@@ -36,7 +36,7 @@ type User = { signedIn: true } | null; // the email is never sent to or shown on
 export default function App() {
   const path = usePath();
   const code = path.match(/^\/r\/([A-Za-z0-9]{4})$/)?.[1]?.toUpperCase();
-  // the ad ("commercial") page: only the host sees it, between creating a room and the lobby
+  // the ad ("commercial") page: only the host sees it, between creating a room (or playing again) and the lobby
   const adCode = path.match(/^\/ad\/([A-Za-z0-9]{4})$/)?.[1]?.toUpperCase();
   return (
     <>
@@ -113,7 +113,7 @@ function SignIn() {
   );
 }
 
-/* ---------- Ad ("commercial") page: the host only, between creating a room and the lobby ---------- */
+/* ---------- Ad ("commercial") page: the host only, between creating a room (or playing again) and the lobby ---------- */
 
 function AdPage({ code }: { code: string }) {
   return (
@@ -844,7 +844,8 @@ function Over({ v, send }: { v: View; send: Send }) {
         </ul>
       </section>
       <div className="row" style={{ justifyContent: "center" }}>
-        <button className="btn" onClick={() => send({ t: "again" })}>Play again</button>
+        {/* the room host sees the ad page first, whose "Continue to game" brings them back to this room's lobby */}
+        <button className="btn" onClick={() => (send({ t: "again" }), v.me === v.creatorId && go(`/ad/${v.code}`))}>Play again</button>
         <button className="btn back" onClick={() => (send({ t: "leave" }), go("/"))}>Back home</button>
       </div>
     </section>
