@@ -228,7 +228,9 @@ details .guesses { margin-top: 12px; }
 /* lobby: one column as wide as the room code, beside the player panel, both centered on the screen */
 .room.in-lobby { grid-template-columns: max-content 300px; justify-content: center; }
 .lobby { gap: 20px; width: max-content; max-width: 100%; }
-.lobby .code-big { text-align: center; }
+.lobby .code-big { text-align: center; overflow: hidden; /* keeps the blurred code inside its card */ }
+.code-text { display: inline-block; transition: filter 150ms ease-out; }
+.code-text.hidden { filter: blur(14px); user-select: none; }
 .lobby-links { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .lobby-rounds { align-items: center; }
 .lobby-rounds .row { justify-content: center; }
