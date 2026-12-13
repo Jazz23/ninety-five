@@ -215,8 +215,10 @@ function Subscribe() {
           Thanks for playing! Advertisements help us keep the site running, but we know how obnoxious they can be
           sometimes. So check it out: if you pay $1, you can skip the ads for the next 100 games you play!
         </Step>
-        {/* payment isn't hooked up yet: for now it leads to the sign-in page, or the account page when signed in */}
-        <button type="button" className="btn" onClick={() => go(me ? "/account" : "/signin")}>Skip the ads!</button>
+        {/* payment isn't hooked up yet: for now it starts Google sign-in, or goes to the account page when already signed in */}
+        {me
+          ? <button type="button" className="btn" onClick={() => go("/account")}>Go to my account</button>
+          : <a className="btn" href="/auth/google" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Sign in with Google</a>}
         <button type="button" className="btn back leave" onClick={() => go("/")}>Back home</button>
       </div>
     </main>

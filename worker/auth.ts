@@ -55,7 +55,7 @@ export async function handleAuth(req: Request, env: Env, url: URL): Promise<Resp
     if (p.aud !== env.GOOGLE_CLIENT_ID || !["accounts.google.com", "https://accounts.google.com"].includes(p.iss)) return fail;
     const body = b64url(enc.encode(JSON.stringify({ sub: p.sub, email: p.email, exp: Date.now() + SESSION_DAYS * 864e5 })).buffer as ArrayBuffer);
     const sig = b64url(await crypto.subtle.sign("HMAC", await key(env), enc.encode(body)));
-    return redirect("/", cookie("session", `${body}.${sig}`, SESSION_DAYS * 86400), cookie("oauth_state", "", 0, "/auth"));
+    return redirect("/account", cookie("session", `${body}.${sig}`, SESSION_DAYS * 86400), cookie("oauth_state", "", 0, "/auth"));
   }
 
   if (url.pathname === "/auth/signout" && req.method === "POST") {
