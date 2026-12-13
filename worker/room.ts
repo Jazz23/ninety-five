@@ -109,7 +109,7 @@ export class Room extends DurableObject<Env> {
         break;
       case "kick": {
         const target = String(msg.id ?? "");
-        err = g.kick(s, id, target, this.connected());
+        err = g.kick(s, id, target);
         if (err) break;
         for (const w of this.sockets()) {
           if ((w.deserializeAttachment() as { id: string }).id !== target) continue;

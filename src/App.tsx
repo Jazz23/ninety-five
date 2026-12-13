@@ -527,26 +527,29 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
       <aside className="panel" aria-label="Players">
         {v.phase === "lobby" && <div className="panel-head"><span>{`${v.players.length}/${MAX_PLAYERS} players`}</span></div>}
         <ul className="players" ref={list}>
-          {ranked.map((p) => (
-            <li key={p.id} className={p.connected ? "" : "off"}>
+          {ranked.map((p) => {
+            // still looking at the last game's results counts as away in the lobby
+            const away = !p.connected || (v.phase === "lobby" && v.onResults.includes(p.id));
+            return (
+            <li key={p.id} className={away ? "off" : ""}>
               <span className="nm">
                 {p.name}
-                {!p.connected && " is away"}
+                {away && " is away"}
               </span>
-              {v.phase === "lobby" && v.onResults.includes(p.id) && <span className="pill">On results</span>}
               {p.id === v.hostId && <span className="pill acc">Dealer</span>}
               {v.phase === "lobby" && p.id === v.creatorId && <span className="pill acc">Host</span>}
-              {/* the host can kick anyone in the lobby, and during the game anyone who is away */}
-              {isCreator && p.id !== v.me && (v.phase === "lobby" || (v.phase !== "over" && !p.connected)) && (
+              {/* the host can kick anyone, in the lobby or during the game */}
+              {isCreator && p.id !== v.me && v.phase !== "over" && (
                 <button className="btn tiny" aria-label={`Kick ${p.name}`} onClick={() => send({ t: "kick", id: p.id })}>Kick</button>
               )}
               {v.phase === "guessing" && p.id !== v.hostId && <span className="pill">{p.guessed ? "Guessed" : "Thinking"}</span>}
               {p.id !== v.hostId && results?.has(p.id) && (results.get(p.id) ? <span className="pill good">Correct</span> : <span className="pill bad">Wrong</span>)}
               {/* everyone without another label is a plain player */}
-              {p.id !== v.hostId && v.phase !== "guessing" && !results?.has(p.id) && !(v.phase === "lobby" && (p.id === v.creatorId || v.onResults.includes(p.id))) && <span className="pill">Player</span>}
+              {p.id !== v.hostId && v.phase !== "guessing" && !results?.has(p.id) && !(v.phase === "lobby" && p.id === v.creatorId) && <span className="pill">Player</span>}
               {v.phase !== "lobby" && <Score score={p.score} />}
             </li>
-          ))}
+            );
+          })}
         </ul>
         {editing ? (
           <form
@@ -584,9 +587,8 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
 function Lobby({ v, send }: { v: View; send: Send }) {
   const isCreator = v.me === v.creatorId;
   const link = `${location.origin}/r/${v.code}`;
-  const away = v.players.find((p) => !p.connected);
-  const viewing = v.players.find((p) => v.onResults.includes(p.id));
-  const notReady = away ? `${away.name} is away` : viewing ? `${viewing.name} is still on the results` : null;
+  const away = v.players.find((p) => !p.connected || v.onResults.includes(p.id)); // still on the results counts as away
+  const notReady = away ? `${away.name} is away` : null;
   const [copied, setCopied] = useState(false);
   const copy = () =>
     navigator.clipboard.writeText(link).then(() => {

@@ -139,14 +139,13 @@ export function leaveLobby(s: State, id: string) {
 /** True if this player is still looking at the last game's results while the room is back in the lobby. */
 export const onResults = (s: State, id: string) => s.phase === "lobby" && !!s.final && !s.back?.includes(id);
 
-/** The creator removes someone for good: anyone in the lobby, or during the game only a player who is away. */
-export function kick(s: State, by: string, id: string, connected: Set<string> = new Set()): string | null {
+/** The creator removes someone for good, in the lobby or during the game. */
+export function kick(s: State, by: string, id: string): string | null {
   if (by !== s.creatorId) return "Only the room creator can kick players.";
   if (id === by) return "You can't kick yourself.";
   if (!player(s, id)) return "That player isn't in this room.";
   if (s.phase === "over") return "The game is over.";
   if (s.phase === "lobby") leaveLobby(s, id);
-  else if (connected.has(id)) return "Only players who are away can be kicked during the game.";
   else removeMidGame(s, id);
   (s.kicked ??= []).push(id);
   return null;
@@ -191,7 +190,7 @@ export function start(s: State, by: string, nouns: string[], rng: Rng = Math.ran
     if (away) return `${away.name} is away. Wait for them to come back, or kick them.`;
   }
   const viewing = s.players.find((p) => onResults(s, p.id));
-  if (viewing) return `${viewing.name} is still on the results screen.`;
+  if (viewing) return `${viewing.name} is away. Wait for them to come back, or kick them.`;
   const unique = [...new Map(nouns.map((n) => [singular(n), n.trim()])).values()].filter(Boolean);
   if (unique.length < s.players.length * WORDS_DEALT * s.laps)
     return `Not enough nouns in NOUNS.txt for ${s.laps} rounds with ${s.players.length} players.`;
