@@ -49,6 +49,14 @@ export interface State {
   lap: number; // current lap, 1-based
   kicked?: string[]; // player ids who may not rejoin; missing in rooms saved before kicking existed
   deck: string[]; // undealt nouns; each lap deals fresh words from it
+  final?: Final; // the last game's results, kept for players still on the victory screen after someone else played again
+  back?: string[]; // after a game: players who chose to play again and are in the lobby
+  left?: string[]; // players who went home from the victory screen before anyone played again
+}
+
+export interface Final {
+  players: { id: string; name: string; score: number; hidden: string | null }[];
+  winners: string[];
 }
 
 export type Rng = () => number;
@@ -95,6 +103,7 @@ export function join(s: State, id: string, name: string): string | null {
   const err = badName(s, id, clean);
   if (err) return err;
   s.players.push({ id, name: clean, score: 0, words: [], hidden: null });
+  if (s.final) (s.back ??= []).push(id); // new arrivals go straight to the lobby
   return null;
 }
 
@@ -115,11 +124,20 @@ export function rename(s: State, id: string, name: string): string | null {
   return null;
 }
 
+/** Leaves the room from the lobby or the victory screen. Mid-game, leaving just makes you away. */
 export function leaveLobby(s: State, id: string) {
+  if (s.phase === "over") {
+    if (player(s, id) && !s.left?.includes(id)) (s.left ??= []).push(id); // removed when someone plays again, so the scores stay put
+    return;
+  }
   if (s.phase !== "lobby") return;
   s.players = s.players.filter((p) => p.id !== id);
-  if (s.creatorId === id && s.players[0]) s.creatorId = s.players[0].id;
+  if (s.back) s.back = s.back.filter((b) => b !== id);
+  if (s.creatorId === id && s.players[0]) s.creatorId = (s.players.find((p) => onResults(s, p.id) === false) ?? s.players[0]).id;
 }
+
+/** True if this player is still looking at the last game's results while the room is back in the lobby. */
+export const onResults = (s: State, id: string) => s.phase === "lobby" && !!s.final && !s.back?.includes(id);
 
 /** The creator removes someone for good: anyone in the lobby, or during the game only a player who is away. */
 export function kick(s: State, by: string, id: string, connected: Set<string> = new Set()): string | null {
@@ -163,15 +181,25 @@ export function setLaps(s: State, by: string, laps: number): string | null {
   return null;
 }
 
-export function start(s: State, by: string, nouns: string[], rng: Rng = Math.random): string | null {
+/** `connected`, when given, blocks the start while anyone is away. */
+export function start(s: State, by: string, nouns: string[], rng: Rng = Math.random, connected?: Set<string>): string | null {
   if (by !== s.creatorId) return "Only the room creator can start.";
   if (s.phase !== "lobby") return "Already started.";
   if (s.players.length < MIN_PLAYERS) return `Need at least ${MIN_PLAYERS} players.`;
+  if (connected) {
+    const away = s.players.find((p) => !connected.has(p.id));
+    if (away) return `${away.name} is away. Wait for them to come back, or kick them.`;
+  }
+  const viewing = s.players.find((p) => onResults(s, p.id));
+  if (viewing) return `${viewing.name} is still on the results screen.`;
   const unique = [...new Map(nouns.map((n) => [singular(n), n.trim()])).values()].filter(Boolean);
   if (unique.length < s.players.length * WORDS_DEALT * s.laps)
     return `Not enough nouns in NOUNS.txt for ${s.laps} rounds with ${s.players.length} players.`;
   s.deck = shuffle(unique, rng);
   for (const p of s.players) p.score = 0;
+  delete s.final;
+  delete s.back;
+  delete s.left;
   s.order = shuffle(s.players.map((p) => p.id), rng);
   s.lap = 1;
   deal(s);
@@ -179,9 +207,26 @@ export function start(s: State, by: string, nouns: string[], rng: Rng = Math.ran
   return null;
 }
 
-/** After game over: everyone goes back to the lobby together, same room, players and laps. */
-export function playAgain(s: State): string | null {
+/**
+ * After game over: only the player who clicks goes back to the lobby (same room, players and laps).
+ * Everyone else keeps seeing the results until they play again too, or go home.
+ */
+export function playAgain(s: State, id: string): string | null {
+  if (!player(s, id)) return "You're not in this room.";
+  if (s.phase === "lobby" && s.final) {
+    if (!s.back?.includes(id)) (s.back ??= []).push(id);
+    return null;
+  }
   if (s.phase !== "over") return "The game isn't over yet.";
+  s.final = {
+    players: s.players.map((p) => ({ id: p.id, name: p.name, score: p.score, hidden: p.hidden })),
+    winners: winners(s),
+  };
+  s.back = [id];
+  const gone = new Set(s.left ?? []);
+  delete s.left;
+  s.players = s.players.filter((p) => !gone.has(p.id));
+  if (!player(s, s.creatorId)) s.creatorId = id;
   Object.assign(s, { phase: "lobby", order: [], turn: 0, rounds: [], pending: {}, busy: false, lap: 1, deck: [] });
   for (const p of s.players) Object.assign(p, { score: 0, words: [], hidden: null });
   return null;
@@ -362,6 +407,21 @@ export const winners = (s: State) => {
 
 /** What one player may see: other players' words stay secret until the turn is over. */
 export function view(s: State, me: string, connected: Set<string>) {
+  const base = liveView(s, me, connected);
+  if (!onResults(s, me) || !s.final) return base;
+  // Still on the victory screen while others are back in the lobby: show the last game's results.
+  return {
+    ...base,
+    phase: "over" as Phase,
+    hostId: null,
+    rounds: [],
+    myGuess: null,
+    players: s.final.players.map((p) => ({ ...p, connected: connected.has(p.id), guessed: false, words: [] as string[] })),
+    winners: s.final.winners,
+  };
+}
+
+function liveView(s: State, me: string, connected: Set<string>) {
   const hostId = s.order[s.turn];
   const turnOver = s.phase === "over" || (s.phase === "roundEnd" && (round(s).guesses.some((g) => g.correct) || round(s).failed || s.rounds.length >= MAX_ROUNDS));
   return {
@@ -391,6 +451,7 @@ export function view(s: State, me: string, connected: Set<string>) {
           : null,
     })),
     winners: s.phase === "over" ? winners(s) : [],
+    onResults: s.players.filter((p) => onResults(s, p.id)).map((p) => p.id), // players not back in the lobby yet
   };
 }
 

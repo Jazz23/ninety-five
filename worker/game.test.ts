@@ -175,12 +175,18 @@ describe("guessing and scoring", () => {
     expect(h.score).toBe(6);
     expect(s.turn).toBe(1);
   });
-  test("play again returns everyone to the lobby with scores reset", () => {
+  test("play again returns only that player to the lobby with scores reset", () => {
     const s = game(2);
-    expect(g.playAgain(s)).toMatch(/isn't over/);
+    expect(g.playAgain(s, "p0")).toMatch(/isn't over/);
     s.phase = "over";
     s.players[0].score = 4;
-    expect(g.playAgain(s)).toBeNull();
+    expect(g.playAgain(s, "p0")).toBeNull();
+    expect(g.onResults(s, "p0")).toBe(false);
+    expect(g.onResults(s, "p1")).toBe(true);
+    expect(g.view(s, "p1", new Set()).phase).toBe("over");
+    expect(g.start(s, "p0", nouns)).toMatch(/results/);
+    expect(g.playAgain(s, "p1")).toBeNull();
+    expect(g.start(s, "p0", nouns, Math.random, new Set(["p0"]))).toMatch(/away/);
     expect(s.phase).toBe("lobby");
     expect(s.players.map((p) => p.score)).toEqual([0, 0]);
     expect(s.players.every((p) => !p.words.length && p.hidden === null)).toBe(true);
