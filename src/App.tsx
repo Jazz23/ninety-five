@@ -73,7 +73,7 @@ export default function App() {
   const adCode = path.match(/^\/ad\/([A-Za-z0-9]{4})$/)?.[1]?.toUpperCase();
   return (
     <>
-      <Header inGame={!!code} />
+      <Header inGame={!!code} onAccount={path === "/account"} />
       {code || adCode || path === "/signin" || path === "/subscribe" || path === "/account"
         ? <meta name="robots" content="noindex" />
         : <link rel="canonical" href={`${SITE}${path === "/privacy" ? "/privacy" : "/"}`} />}
@@ -89,7 +89,7 @@ export default function App() {
   );
 }
 
-function Header({ inGame }: { inGame: boolean }) {
+function Header({ inGame, onAccount }: { inGame: boolean; onAccount: boolean }) {
   const help = useRef<HTMLDialogElement>(null);
   const user = useUser();
   const [quiet, setQuiet] = useState(muted);
@@ -105,7 +105,7 @@ function Header({ inGame }: { inGame: boolean }) {
           <button type="button" className="linkish" onClick={() => help.current?.showModal()}>How to play?</button>
         )}
         {user ? (
-          !inGame && <a href="/account" onClick={(e) => (e.preventDefault(), go("/account"))}>Account</a>
+          !inGame && !onAccount && <a href="/account" onClick={(e) => (e.preventDefault(), go("/account"))}>Account</a>
         ) : (
           !inGame && <a href="/signin" onClick={(e) => (e.preventDefault(), go("/signin"))}>Sign in</a>
         )}
