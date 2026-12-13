@@ -234,10 +234,10 @@ details .guesses { margin-top: 12px; }
 .code-char { display: inline-grid; place-items: center; width: 1em; }
 .code-char > * { grid-area: 1 / 1; transition: opacity 300ms ease-in-out, transform 300ms ease-in-out, filter 300ms ease-in-out, border-radius 300ms ease-in-out; }
 .code-char b { font-weight: inherit; }
-.code-dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: currentColor; opacity: 0; transform: scale(1.6, 1.4); filter: blur(6px); }
+.code-dot { width: 0.8em; height: 0.8em; border-radius: 50%; background: currentColor; opacity: 0; transform: scale(1.6, 1.4); filter: blur(6px); }
 .code-text.hidden { user-select: none; -webkit-user-select: none; }
 .code-text.hidden b { opacity: 0; transform: scale(0.5); filter: blur(10px); }
-.code-text.hidden .code-dot { opacity: 1; transform: none; filter: blur(0.08em); } /* a soft blur on the circles, just for looks */
+.code-text.hidden .code-dot { opacity: 1; transform: none; filter: blur(0.14em); } /* a soft blur on the circles, just for looks */
 @media (prefers-reduced-motion: reduce) { .code-char > * { transition: none; } }
 .lobby-links { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .lobby-rounds { align-items: center; }
