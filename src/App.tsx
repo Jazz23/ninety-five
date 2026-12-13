@@ -396,9 +396,17 @@ function useRoom(code: string, name: string) {
       };
     };
     connect();
+    // a phone may drop the socket while the tab is hidden: reconnect at once when the player comes back
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || stop || ws.current?.readyState === WebSocket.OPEN || ws.current?.readyState === WebSocket.CONNECTING) return;
+      clearTimeout(timer);
+      connect();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       stop = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
       ws.current?.close();
     };
   }, [code, name]);

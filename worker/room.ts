@@ -172,7 +172,7 @@ export class Room extends DurableObject<Env> {
     return g.guess(s, id, word);
   }
 
-  /** Scores the round once every connected guesser is in. Guesses must be the hidden word, however it is spelled, or a longer name for the same thing. */
+  /** Scores the round once every guesser is in. Guesses must be the hidden word, however it is spelled, or a longer name for the same thing. */
   private async judge() {
     const s = this.s!;
     const at = this.where();
@@ -200,7 +200,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private async afterChange() {
-    if (this.s && g.readyToJudge(this.s, this.connected())) await this.judge();
+    if (this.s && g.readyToJudge(this.s)) await this.judge();
     await this.save();
     this.broadcast();
   }

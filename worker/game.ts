@@ -298,15 +298,15 @@ export function guess(s: State, id: string, text: string): string | null {
   return null;
 }
 
-/** Guessers who still owe a guess, given who is connected. */
-export function waitingOn(s: State, connected: Set<string>): string[] {
+/** Guessers who still owe a guess. Away players count too: the game waits for them to come back (or for the creator to kick them). */
+export function waitingOn(s: State): string[] {
   return s.players
-    .filter((p) => p.id !== s.order[s.turn] && connected.has(p.id) && !(p.id in s.pending))
+    .filter((p) => p.id !== s.order[s.turn] && !(p.id in s.pending))
     .map((p) => p.id);
 }
 
-export const readyToJudge = (s: State, connected: Set<string>) =>
-  s.phase === "guessing" && !s.busy && Object.keys(s.pending).length > 0 && waitingOn(s, connected).length === 0;
+export const readyToJudge = (s: State) =>
+  s.phase === "guessing" && !s.busy && Object.keys(s.pending).length > 0 && waitingOn(s).length === 0;
 
 /** Applies the judged guesses and scores the round. `correct` maps playerId → correct. */
 export function resolveRound(s: State, correct: Record<string, boolean>) {
