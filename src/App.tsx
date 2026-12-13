@@ -107,7 +107,10 @@ function SignIn() {
         <p>Optional. Every game works without an account.</p>
         {failed && <p className="toast" role="alert">Google sign-in didn’t finish. Try again?</p>}
         <a className="btn" href="/auth/google" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Sign in with Google</a>
-        <button type="button" className="btn back" onClick={() => go("/")}>Back home</button>
+      </div>
+      {/* Back home gets a panel of its own under the sign-in panel */}
+      <div className="panel" style={{ maxWidth: 540, margin: "20px auto 0" }}>
+        <button type="button" className="btn back leave" onClick={() => go("/")}>Back home</button>
       </div>
     </main>
   );
@@ -142,7 +145,7 @@ function Subscribe() {
         </Step>
         {/* payment isn't hooked up yet: for now it leads to the sign-in page */}
         <button type="button" className="btn" onClick={() => go("/signin")}>Skip the ads!</button>
-        <button type="button" className="btn" onClick={() => go("/")}>Back home</button>
+        <button type="button" className="btn back leave" onClick={() => go("/")}>Back home</button>
       </div>
     </main>
   );
@@ -429,7 +432,7 @@ function Room({ code, name, onRename }: { code: string; name: string; onRename: 
         <div className="panel join" style={{ width: "fit-content", maxWidth: "100%", margin: "0 auto" }}>
           <h2 role="alert" style={{ fontSize: "clamp(20px, 5vw, 28px)", color: "var(--accent)" }}>{fatal}</h2>
           {/taken/.test(fatal) && <button className="btn" onClick={onRename}>Pick another name</button>}
-          <button className="btn back" onClick={() => go("/")}>Back home</button>
+          <button className="btn back leave" onClick={() => go("/")}>Back home</button>
         </div>
       </main>
     );
@@ -578,7 +581,7 @@ function Sidebar({ v, send }: { v: View; send: Send }) {
       </aside>
       {/* Leave gets a panel of its own under the players */}
       <div className="panel">
-        <button className="btn small back" onClick={() => (v.phase === "lobby" && send({ t: "leave" }), go("/"))}>Leave</button>
+        <button className="btn small back leave" onClick={() => (v.phase === "lobby" && send({ t: "leave" }), go("/"))}>Leave</button>
       </div>
     </div>
   );
@@ -846,7 +849,7 @@ function Over({ v, send }: { v: View; send: Send }) {
       <div className="row" style={{ justifyContent: "center" }}>
         {/* the room host sees the ad page first, whose "Continue to game" brings them back to this room's lobby */}
         <button className="btn" onClick={() => (send({ t: "again" }), v.me === v.creatorId && go(`/ad/${v.code}`))}>Play again</button>
-        <button className="btn back" onClick={() => (send({ t: "leave" }), go("/"))}>Back home</button>
+        <button className="btn back leave" onClick={() => (send({ t: "leave" }), go("/"))}>Back home</button>
       </div>
     </section>
   );

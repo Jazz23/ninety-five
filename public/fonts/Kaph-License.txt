@@ -1,4 +1,7 @@
-﻿Copyright © 2021-2024 GGBotNet (https://ggbot.net), with Reserved Font Name "Kaph".
+Hit95Display-Regular.woff2 is a Modified Version of Kaph: its capital G was redrawn with a
+crossbar so it reads less like a C. Under the Reserved Font Name rule below it is renamed "Hit95 Display".
+
+Copyright © 2021-2024 GGBotNet (https://ggbot.net), with Reserved Font Name "Kaph".
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
