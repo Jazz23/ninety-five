@@ -589,9 +589,8 @@ function Lobby({ v, send }: { v: View; send: Send }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     });
-  // The room code starts hidden as a made-up squiggle per letter, so it isn't shown to anyone watching the screen until asked for.
+  // The room code starts hidden as a circle per letter, so it isn't shown to anyone watching the screen until asked for.
   const [shown, setShown] = useState(false);
-  const [squiggles] = useState(() => [...v.code].map(() => squiggle()));
   const qrDialog = useRef<HTMLDialogElement>(null);
   const [qr, setQr] = useState("");
   const showQr = () => {
@@ -606,13 +605,11 @@ function Lobby({ v, send }: { v: View; send: Send }) {
         <span style={{ gridArea: "1 / 1", visibility: shown ? undefined : "hidden" }} aria-hidden={!shown}>Hide room code</span>
       </button>
       <span className="code-big">
-        {/* each letter sits over its own fake squiggly glyph, in a fixed-width cell so the hidden code gives nothing away; toggling morphs one into the other */}
+        {/* each letter sits over a circle, in a fixed-width cell so the hidden code gives nothing away; toggling just swaps one for the other */}
         <span className={`code-text${shown ? "" : " hidden"}`} aria-hidden={!shown}>
           {[...v.code].map((c, i) => (
             <span key={i} className="code-char">
-              <svg className="code-dot" viewBox="0 0 100 100" aria-hidden="true">
-                <path d={squiggles[i]} />
-              </svg>
+              <i className="code-dot" aria-hidden="true" />
               <b>{c}</b>
             </span>
           ))}
@@ -935,25 +932,4 @@ function Confetti() {
       ))}
     </div>
   );
-}
-
-// A random scribble that looks a bit like a handwritten letter or digit but isn't one: a few wobbly
-// strokes smoothed through random points in the glyph's box, with a little hook or loop on the end.
-function squiggle(): string {
-  const r = (lo: number, hi: number) => Math.round(lo + Math.random() * (hi - lo));
-  const pts: [number, number][] = [];
-  const n = r(4, 6);
-  for (let k = 0; k < n; k++) pts.push([r(18, 82), r(10 + (k * 80) / n, 10 + ((k + 1) * 80) / n)]); // generally top to bottom, wandering left and right
-  if (Math.random() < 0.5) pts.reverse();
-  let d = `M${pts[0][0]} ${pts[0][1]}`;
-  for (let k = 1; k < pts.length; k++) {
-    const [x0, y0] = pts[k - 1], [x1, y1] = pts[k];
-    // a bulging curve to each point, bending to a random side, so the stroke wiggles
-    const bend = r(-35, 35);
-    d += ` Q${Math.round((x0 + x1) / 2 + bend)} ${Math.round((y0 + y1) / 2 - bend / 3)} ${x1} ${y1}`;
-  }
-  d += Math.random() < 0.5
-    ? ` c${r(-25, 25)} ${r(-20, 20)} ${r(-25, 25)} ${r(-30, 0)} ${r(-15, 15)} ${r(-35, -15)}` // a curl back on itself
-    : ` M${r(15, 45)} ${r(35, 65)} q${r(10, 25)} ${r(-15, 15)} ${r(25, 50)} ${r(-10, 10)}`; // a stray crossing stroke
-  return d;
 }
