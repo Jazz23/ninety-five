@@ -216,7 +216,17 @@ details .guesses { margin-top: 12px; }
 /* subscribe page: wider card so the closing word doesn't wrap onto a line by itself */
 .ad-page.subscribe { width: min(100%, 680px); }
 .ad-page.subscribe .card p { text-wrap: pretty; }
-.popped-count { font: 400 clamp(40px, 10vw, 64px) var(--display); color: var(--accent); }
+/* account page: the player panel and the sign-out panel under it, centered on the page */
+.player-page { min-height: calc(100dvh - 220px); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 20px; }
+.player-panel { width: min(100%, 540px); align-items: center; text-align: center; gap: 14px; }
+.player-panel .btn { width: 100%; }
+.player-email { font-size: 18px; overflow-wrap: anywhere; }
+.player-confetti { font: 400 clamp(24px, 6vw, 36px) var(--display); }
+.player-confetti b { font-weight: 400; color: var(--accent); }
+/* privacy policy: a rule card, white with black text */
+.card.privacy { background: #fff; color: #000; }
+.card.privacy p, .card.privacy a { color: #000; }
+.card.privacy h2 { font-size: 28px; }
 .ad-slot { aspect-ratio: 16 / 9; width: 100%; display: grid; place-items: center; background: #000; color: var(--accent); font: 400 clamp(18px, 4vw, 28px) var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 
 /* rounds / dealer bonus tallies */
@@ -296,6 +306,10 @@ details .guesses { margin-top: 12px; }
 .confetti i { display: block; width: 9px; height: 14px; border-radius: 2px; opacity: 0.85; animation: sway 3s ease-in-out infinite alternate; animation-delay: inherit; }
 .confetti .popped i { visibility: hidden; }
 .confetti b { position: absolute; width: 5px; height: 5px; border-radius: 50%; }
+/* the frowny face falls from higher up and holds its shape */
+.confetti span.frown { animation-name: fall-far; }
+.confetti .frown i { animation: none; transform: none; }
+@keyframes fall-far { to { transform: translateY(calc(100vh + 300px)); } }
 @keyframes fall { to { transform: translateY(calc(100vh + 60px)); } }
 @keyframes sway { from { transform: translateX(-20px) rotate(-60deg); } to { transform: translateX(20px) rotate(120deg); } }
 @media (prefers-reduced-motion: reduce) {
