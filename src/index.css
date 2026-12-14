@@ -214,7 +214,7 @@ details .guesses { margin-top: 12px; }
 /* ad page and subscription page: one centered column */
 .ad-page { display: flex; flex-direction: column; gap: 16px; width: min(100%, 560px); margin: 0 auto; }
 /* subscribe page: wider card so the closing word doesn't wrap onto a line by itself */
-.ad-page.subscribe { width: min(100%, 680px); }
+.ad-page.subscribe { width: min(100%, 480px); }
 .ad-page.subscribe .card p { text-wrap: pretty; }
 /* account page: the player panel and the sign-out panel under it, centered on the page */
 .player-page { min-height: calc(100dvh - 220px); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 20px; }
