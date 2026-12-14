@@ -187,7 +187,7 @@ function Account() {
               <span className="pill">Email</span>
             </li>
             {/* like a player's name and score in the game */}
-            {([["Games Played", games.played], ["Games Won", games.won], ["Games Lost", games.lost], ["Confetti Popped", popped]] as const).map(([label, n]) => (
+            {([["Games Played", games.played], ["Games Won", games.won], ["Confetti Popped", popped]] as const).map(([label, n]) => (
               <li key={label}>
                 <span className="nm">{label}</span>
                 <span className="sc">{n.toLocaleString()}</span>
