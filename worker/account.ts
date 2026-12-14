@@ -17,11 +17,14 @@ export class Account extends DurableObject<Env> {
     return 0;
   }
 
+  /** Games played to the end, and how many of them were won (a tie counts as a win) or lost. */
   async games() {
-    return (await this.ctx.storage.get<number>("games")) ?? 0;
+    const [played, won, lost] = await Promise.all(["games", "won", "lost"].map(async (k) => (await this.ctx.storage.get<number>(k)) ?? 0));
+    return { played, won, lost };
   }
 
-  async addGame() {
-    await this.ctx.storage.put("games", (await this.games()) + 1);
+  async addGame(won: boolean) {
+    const g = await this.games();
+    await this.ctx.storage.put({ games: g.played + 1, [won ? "won" : "lost"]: (won ? g.won : g.lost) + 1 });
   }
 }

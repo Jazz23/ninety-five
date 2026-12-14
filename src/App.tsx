@@ -147,16 +147,26 @@ function SignIn() {
 
 function Account() {
   const user = useUser();
-  const [played, setPlayed] = useState(0); // 0 until the count comes, and when there are no games
+  // each count is 0 until it comes, and when there is nothing to count
+  const [games, setGames] = useState({ played: 0, won: 0, lost: 0 });
+  const [popped, setPopped] = useState(0);
   useEffect(() => {
     if (user === null) go("/signin"); // not signed in
     if (!user) return;
     let stale = false;
-    fetch("/api/games").then((r) => (r.ok ? r.json() : null)).then((d: { played: number } | null) => {
-      if (!stale && d) setPlayed(d.played);
+    fetch("/api/games").then((r) => (r.ok ? r.json() : null)).then((d: typeof games | null) => {
+      if (!stale && d) setGames(d);
     }, () => {});
+    // send any pops still waiting first, so the total includes them
+    flushPops().then(() => fetch("/api/confetti")).then((r) => (r.ok ? r.json() : null)).then((d: { popped: number } | null) => {
+      if (!stale && d) setPopped(d.popped + unsentPops);
+    }, () => {});
+    // pops on this page count up right away
+    const bump = () => setPopped((p) => p + 1);
+    popListeners.add(bump);
     return () => {
       stale = true;
+      popListeners.delete(bump);
     };
   }, [user]);
   const signOut = async () => {
@@ -177,10 +187,12 @@ function Account() {
               <span className="pill">Email</span>
             </li>
             {/* like a player's name and score in the game */}
-            <li>
-              <span className="nm">Games played</span>
-              <span className="sc">{played.toLocaleString()}</span>
-            </li>
+            {([["Games Played", games.played], ["Games Won", games.won], ["Games Lost", games.lost], ["Confetti Popped", popped]] as const).map(([label, n]) => (
+              <li key={label}>
+                <span className="nm">{label}</span>
+                <span className="sc">{n.toLocaleString()}</span>
+              </li>
+            ))}
           </ul>
         </aside>
         <div className="panel">

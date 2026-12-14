@@ -218,7 +218,7 @@ export class Room extends DurableObject<Env> {
     this.broadcast();
   }
 
-  /** When a game ends, adds one to games played for each signed-in player still in it. */
+  /** When a game ends, adds one to games played, and to games won or lost, for each signed-in player still in it. */
   private async countGame() {
     const s = this.s;
     if (!s) return;
@@ -227,10 +227,11 @@ export class Room extends DurableObject<Env> {
     this.counted = over;
     await this.ctx.storage.put("counted", over);
     if (!over) return;
+    const winners = g.winners(s);
     await Promise.all(
       s.players.filter((p) => this.accounts[p.id]).map(async (p) => {
         try {
-          await this.env.ACCOUNT.getByName(this.accounts[p.id]).addGame();
+          await this.env.ACCOUNT.getByName(this.accounts[p.id]).addGame(winners.includes(p.id));
         } catch (e) {
           console.error("counting a game failed", e);
         }
