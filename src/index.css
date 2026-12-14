@@ -224,6 +224,10 @@ details .guesses { margin-top: 12px; }
    unless the screen is too narrow for that: 150px leaves room for the panel's padding and the Email label. */
 .players .account-email { overflow-wrap: anywhere; min-width: min(23ch, 100cqi - 150px); }
 .account-stack .btn { width: 100%; }
+/* the How Many Games card and its checkout button, to the left of the email panel; above it when the screen is too narrow */
+.account-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 20px; max-width: 100%; }
+.account-buy { display: flex; flex-direction: column; gap: 20px; width: min(100%, 340px); }
+.account-buy .btn { width: 100%; }
 /* privacy policy: a rule card in the site's card colors */
 .card.privacy a { color: var(--card-ink); }
 .card.privacy h2 { font-size: 28px; }

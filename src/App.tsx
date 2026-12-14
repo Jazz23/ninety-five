@@ -150,6 +150,7 @@ function Account() {
   // each count is 0 until it comes, and when there is nothing to count
   const [games, setGames] = useState({ played: 0, won: 0, lost: 0 });
   const [popped, setPopped] = useState(0);
+  const adFree = 0; // ad-free games aren't stored yet
   useEffect(() => {
     if (user === null) go("/signin"); // not signed in
     if (!user) return;
@@ -178,6 +179,15 @@ function Account() {
   if (!user) return null;
   return (
     <main className="wrap player-page">
+      <div className="account-row">
+      {/* ad-free games left, and the way to buy more; left of the email panel */}
+      <div className="account-buy">
+        <Step title="How Many Games?">
+          You currently have {adFree.toLocaleString()} ad-free games left. To get more, click the button below.
+        </Step>
+        {/* payment isn't hooked up yet */}
+        <button type="button" className="btn">Proceed to checkout</button>
+      </div>
       {/* the same look as a row of the game's player panel, as wide as the email */}
       <div className="account-stack">
         <aside className="panel" aria-label="Account">
@@ -198,6 +208,7 @@ function Account() {
         <div className="panel">
           <button type="button" className="btn back leave" onClick={signOut}>Sign out</button>
         </div>
+      </div>
       </div>
     </main>
   );
