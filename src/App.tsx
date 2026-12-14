@@ -206,7 +206,7 @@ function AdPage({ code }: { code: string }) {
       <div className="ad-page">
         <div className="panel">
           {/* 16:9, the size of a Google AdSense video ad */}
-          <div className="ad-slot">Under construction</div>
+          <div className="ad-slot">video advertisement</div>
         </div>
         <button type="button" className="btn" onClick={() => go("/subscribe")}>Don’t want to see ads?</button>
         <button type="button" className="btn" onClick={() => go(`/r/${code}`)}>Continue to game</button>
