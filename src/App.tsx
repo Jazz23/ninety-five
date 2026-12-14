@@ -207,6 +207,7 @@ function Account() {
         </aside>
         <div className="panel">
           <button type="button" className="btn back leave" onClick={signOut}>Sign out</button>
+          <button type="button" className="btn back leave">Delete account</button>
         </div>
       </div>
       </div>
