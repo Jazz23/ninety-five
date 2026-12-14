@@ -147,8 +147,17 @@ function SignIn() {
 
 function Account() {
   const user = useUser();
+  const [played, setPlayed] = useState(0); // 0 until the count comes, and when there are no games
   useEffect(() => {
     if (user === null) go("/signin"); // not signed in
+    if (!user) return;
+    let stale = false;
+    fetch("/api/games").then((r) => (r.ok ? r.json() : null)).then((d: { played: number } | null) => {
+      if (!stale && d) setPlayed(d.played);
+    }, () => {});
+    return () => {
+      stale = true;
+    };
   }, [user]);
   const signOut = async () => {
     await flushPops();
@@ -166,6 +175,11 @@ function Account() {
             <li>
               <span className="nm account-email">{user.email}</span>
               <span className="pill">Email</span>
+            </li>
+            {/* like a player's name and score in the game */}
+            <li>
+              <span className="nm">Games played</span>
+              <span className="sc">{played.toLocaleString()}</span>
             </li>
           </ul>
         </aside>

@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import nounsText from "../NOUNS.txt?raw";
 import { isNoun, sameThings, scoreClue } from "./ai.ts";
+import { currentUser } from "./auth.ts";
 import * as g from "./game.ts";
 
 const NOUNS = g.parseNouns(nounsText);
@@ -26,11 +27,17 @@ async function playerId(token: string) {
 /** One game room per code. Thin wrapper: state lives in game.ts, AI in ai.ts. */
 export class Room extends DurableObject<Env> {
   s: g.State | null = null;
+  /** The signed-in players: player id to Google account ID, so a finished game counts toward their games played. */
+  accounts: Record<string, string> = {};
+  /** Whether the game now over was already counted, so each game counts once. */
+  counted = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
       this.s = (await ctx.storage.get<g.State>("state")) ?? null;
+      this.accounts = (await ctx.storage.get<Record<string, string>>("accounts")) ?? {};
+      this.counted = (await ctx.storage.get<boolean>("counted")) ?? false;
     });
   }
 
@@ -60,6 +67,11 @@ export class Room extends DurableObject<Env> {
     const err = g.join(s, id, url.searchParams.get("name") ?? "");
     if (err) return fail(err);
     if (!s.creatorId) s.creatorId = id;
+    const user = await currentUser(req, this.env); // the session cookie comes with the WebSocket request
+    if (user && this.accounts[id] !== user.sub) {
+      this.accounts[id] = user.sub;
+      await this.ctx.storage.put("accounts", this.accounts);
+    }
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ id });
     await this.save();
@@ -201,8 +213,29 @@ export class Room extends DurableObject<Env> {
 
   private async afterChange() {
     if (this.s && g.readyToJudge(this.s)) await this.judge();
+    await this.countGame();
     await this.save();
     this.broadcast();
+  }
+
+  /** When a game ends, adds one to games played for each signed-in player still in it. */
+  private async countGame() {
+    const s = this.s;
+    if (!s) return;
+    const over = s.phase === "over";
+    if (over === this.counted) return;
+    this.counted = over;
+    await this.ctx.storage.put("counted", over);
+    if (!over) return;
+    await Promise.all(
+      s.players.filter((p) => this.accounts[p.id]).map(async (p) => {
+        try {
+          await this.env.ACCOUNT.getByName(this.accounts[p.id]).addGame();
+        } catch (e) {
+          console.error("counting a game failed", e);
+        }
+      }),
+    );
   }
 
   private sockets() {

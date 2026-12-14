@@ -25,6 +25,13 @@ export default {
       }
     }
 
+    // games the signed-in user has played to the end
+    if (url.pathname === "/api/games" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user) return new Response(null, { status: 401 });
+      return Response.json({ played: await env.ACCOUNT.getByName(user.sub).games() });
+    }
+
     if (url.pathname === "/api/rooms" && request.method === "POST") {
       for (let i = 0; i < 10; i++) {
         const code = newCode();
