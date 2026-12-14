@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import { muted, play, playChange, setMuted } from "./sound";
 
 const MAX_CLUES = 10;
-const MAX_LAPS = 10;
+const MAX_LAPS = 3;
 const STOP = 95;
 
 const token = () => {

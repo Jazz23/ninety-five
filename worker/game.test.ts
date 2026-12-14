@@ -287,8 +287,8 @@ describe("laps", () => {
   test("only the creator sets laps, in the lobby, 1 to 10", () => {
     const s = lobby();
     expect(g.setLaps(s, "p1", 2)).toMatch(/creator/);
-    expect(g.setLaps(s, "p0", 0)).toMatch(/1 to 10/);
-    expect(g.setLaps(s, "p0", 11)).toMatch(/1 to 10/);
+    expect(g.setLaps(s, "p0", 0)).toMatch(/1 to 3/);
+    expect(g.setLaps(s, "p0", 4)).toMatch(/1 to 3/);
     expect(g.setLaps(s, "p0", 2)).toBeNull();
     expect(s.laps).toBe(2);
     g.start(s, "p0", many, seq());

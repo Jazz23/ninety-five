@@ -6,7 +6,7 @@ export const WORDS_DEALT = 3;
 export const MAX_CLUES = 10;
 export const MAX_ROUNDS = 3;
 export const STOP_SCORE = 95;
-export const MAX_LAPS = 10;
+export const MAX_LAPS = 3;
 
 export type Phase = "lobby" | "picking" | "clues" | "guessing" | "roundEnd" | "over";
 
