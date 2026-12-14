@@ -223,7 +223,7 @@ function Subscribe() {
       <div className="ad-page subscribe">
         <Step title="Don’t want to see ads?">
           Thanks for playing! Advertisements help us keep the site running, but we know how obnoxious they can be
-          sometimes. So check it out: if you pay $1, you can skip the ads for the next 100 games you play!
+          sometimes. So, if you pay $5, you can skip all ads for the next 500 games you play!
         </Step>
         {/* payment isn't hooked up yet: for now it starts Google sign-in, or goes to the account page when already signed in */}
         {me
