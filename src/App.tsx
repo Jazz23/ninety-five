@@ -147,24 +147,8 @@ function SignIn() {
 
 function Account() {
   const user = useUser();
-  const [popped, setPopped] = useState<number | null>(null);
   useEffect(() => {
     if (user === null) go("/signin"); // not signed in
-  }, [user]);
-  useEffect(() => {
-    if (!user) return;
-    let stale = false;
-    // send any pops still waiting first, so the total includes them
-    flushPops().then(() => fetch("/api/confetti")).then((r) => (r.ok ? r.json() : null)).then((d: { popped: number } | null) => {
-      if (!stale && d) setPopped(d.popped + unsentPops);
-    }, () => {});
-    // pops on this page count up right away
-    const bump = () => setPopped((p) => (p === null ? p : p + 1));
-    popListeners.add(bump);
-    return () => {
-      stale = true;
-      popListeners.delete(bump);
-    };
   }, [user]);
   const signOut = async () => {
     await flushPops();
@@ -172,27 +156,22 @@ function Account() {
     setMe(null);
     go("/");
   };
-  const resetConfetti = async () => {
-    // pops still waiting would land after the reset, so drop them
-    clearTimeout(popTimer);
-    popTimer = undefined;
-    unsentPops = 0;
-    // only frown when there was confetti to lose
-    if (popped) dropFrown();
-    setPopped(0);
-    await fetch("/api/confetti", { method: "DELETE" }).catch(() => {});
-  };
   if (!user) return null;
   return (
     <main className="wrap player-page">
-      <div className="panel player-panel">
-        <p className="player-email">{user.email}</p>
-        <p className="player-confetti">Confetti: <b>{popped === null ? "…" : popped.toLocaleString()}</b></p>
-        <button type="button" className="btn" onClick={resetConfetti}>Reset confetti</button>
-      </div>
-      {/* Sign out gets a panel of its own under the player panel */}
-      <div className="panel player-panel">
-        <button type="button" className="btn back leave" onClick={signOut}>Sign out</button>
+      {/* the same look as a row of the game's player panel, as wide as the email */}
+      <div className="account-stack">
+        <aside className="panel" aria-label="Account">
+          <ul className="players">
+            <li>
+              <span className="nm account-email">{user.email}</span>
+              <span className="pill">Email</span>
+            </li>
+          </ul>
+        </aside>
+        <div className="panel">
+          <button type="button" className="btn back leave" onClick={signOut}>Sign out</button>
+        </div>
       </div>
     </main>
   );
@@ -976,29 +955,6 @@ function confettiLayer() {
     addEventListener("pointerdown", (e) => popConfetti(layer, e));
   }
   return dropLayer;
-}
-
-/** Drops confetti in the shape of a frowny face from above the middle of the screen. The pieces fall together, without swaying, so the face holds. */
-function dropFrown() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const layer = confettiLayer();
-  const points: [number, number][] = [];
-  for (let i = 0; i < 28; i++) points.push([Math.cos((i / 28) * 2 * Math.PI) * 90, Math.sin((i / 28) * 2 * Math.PI) * 90]); // head
-  for (const x of [-32, 32]) for (const [dx, dy] of [[0, -6], [0, 8]]) points.push([x + dx, -28 + dy]); // eyes
-  for (let i = 0; i <= 8; i++) {
-    const a = Math.PI * (1.2 + (0.6 * i) / 8); // the top of a circle: a frown
-    points.push([Math.cos(a) * 45, 75 + Math.sin(a) * 45]);
-  }
-  for (const [x, y] of points) {
-    const span = document.createElement("span");
-    span.className = "frown";
-    Object.assign(span.style, { left: `calc(50% + ${x - 4.5}px)`, top: `${y - 130}px`, animationDuration: "6s", animationIterationCount: "1" });
-    const piece = document.createElement("i");
-    piece.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
-    span.append(piece);
-    span.onanimationend = (e) => e.target === span && span.remove();
-    layer.append(span);
-  }
 }
 
 /** Pops every unpopped piece of confetti in the layer under the press into shards. */
