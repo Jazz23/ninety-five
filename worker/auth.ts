@@ -62,8 +62,11 @@ export async function handleAuth(req: Request, env: Env, url: URL): Promise<Resp
     return new Response(null, { status: 204, headers: { "Set-Cookie": cookie("session", "", 0) } });
   }
 
-  // Never send the email to the browser: the client only needs to know whether someone is signed in.
-  if (url.pathname === "/api/me") return Response.json((await currentUser(req, env)) ? { signedIn: true } : null);
+  // The email goes only to its owner, for the account page; the Google account ID never leaves the server.
+  if (url.pathname === "/api/me") {
+    const user = await currentUser(req, env);
+    return Response.json(user ? { signedIn: true, email: user.email } : null);
+  }
 
   return null;
 }

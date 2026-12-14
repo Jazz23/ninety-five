@@ -31,7 +31,7 @@ function usePath() {
   return path;
 }
 
-type User = { signedIn: true } | null; // the email is never sent to or shown on the site
+type User = { signedIn: true; email: string } | null; // the email is only shown to its owner, on the account page
 
 // Who's signed in, shared by every page: undefined until /api/me answers.
 let me: User | undefined;
@@ -172,16 +172,25 @@ function Account() {
     setMe(null);
     go("/");
   };
+  const resetConfetti = async () => {
+    // pops still waiting would land after the reset, so drop them
+    clearTimeout(popTimer);
+    popTimer = undefined;
+    unsentPops = 0;
+    setPopped(0);
+    dropFrown();
+    await fetch("/api/confetti", { method: "DELETE" }).catch(() => {});
+  };
   if (!user) return null;
   return (
-    <main className="wrap">
-      <div className="panel stack" style={{ gap: 16, maxWidth: 540, margin: "0 auto" }}>
-        <h2 style={{ color: "var(--accent)" }}>Account</h2>
-        <p>Confetti popped</p>
-        <b className="popped-count">{popped === null ? "…" : popped.toLocaleString()}</b>
+    <main className="wrap player-page">
+      <div className="panel player-panel">
+        <p className="player-email">{user.email}</p>
+        <p className="player-confetti">Confetti: <b>{popped === null ? "…" : popped.toLocaleString()}</b></p>
+        <button type="button" className="btn" onClick={resetConfetti}>Reset confetti</button>
       </div>
-      {/* Sign out gets a panel of its own under the confetti panel */}
-      <div className="panel" style={{ maxWidth: 540, margin: "20px auto 0" }}>
+      {/* Sign out gets a panel of its own under the player panel */}
+      <div className="panel player-panel">
         <button type="button" className="btn back leave" onClick={signOut}>Sign out</button>
       </div>
     </main>
@@ -230,32 +239,32 @@ function Subscribe() {
 function Privacy() {
   return (
     <main className="wrap" style={{ paddingBottom: "var(--section-gap)" }}>
-      <article className="panel stack" style={{ gap: 14, maxWidth: 720, margin: "0 auto" }}>
-        <h2 style={{ color: "var(--accent)" }}>Privacy policy</h2>
+      <article className="card privacy" style={{ maxWidth: 720, margin: "0 auto" }}>
+        <h2>Privacy policy</h2>
         <p>Last updated December 9, 2026.</p>
-        <h3 style={{ color: "var(--accent)" }}>Signing in (optional)</h3>
+        <h3>Signing in (optional)</h3>
         <p>
           You can play Hit 95 without an account. If you sign in with Google, we receive only your Google account ID and email
           address. We keep them in a signed cookie in your browser for up to 30 days, or until you sign out. We don't get your
           name, photo, contacts or anything else from Google.
         </p>
-        <h3 style={{ color: "var(--accent)" }}>Playing a game</h3>
+        <h3>Playing a game</h3>
         <p>
           The name you enter, the words you pick, and the clues and guesses you send are stored with the game room so everyone
           in the room can see them. Clues and guesses are sent to OpenRouter, an AI service, to be scored. A random ID kept in
           your browser's local storage lets you rejoin a room.
         </p>
-        <h3 style={{ color: "var(--accent)" }}>Ads</h3>
+        <h3>Ads</h3>
         <p>
           We show ads from Google AdSense. Google and its partners use cookies to serve ads based on your visits to this and
           other sites. You can turn off personalized ads in <a href="https://myadcenter.google.com">Google's ad settings</a>;
           see <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites that use its services</a>.
         </p>
-        <h3 style={{ color: "var(--accent)" }}>Hosting</h3>
+        <h3>Hosting</h3>
         <p>The site runs on Cloudflare, which may log basic request data (such as IP address) to operate and protect the service.</p>
-        <h3 style={{ color: "var(--accent)" }}>What we don't do</h3>
+        <h3>What we don't do</h3>
         <p>We don't sell your data.</p>
-        <h3 style={{ color: "var(--accent)" }}>Contact</h3>
+        <h3>Contact</h3>
         <p>
           Questions or deletion requests: <a href="mailto:geohuntradmin@gmail.com">geohuntradmin@gmail.com</a>
         </p>
@@ -946,6 +955,18 @@ let dropLayer: HTMLDivElement | null = null;
 /** Drops a single piece of victory confetti from the top of the screen at a random spot. It pops when pressed, just like on the victory screen. */
 function dropConfetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layer = confettiLayer();
+  const span = document.createElement("span");
+  Object.assign(span.style, { left: `${Math.random() * 100}%`, animationDuration: `${9 + Math.random() * 6}s`, animationIterationCount: "1" });
+  const piece = document.createElement("i");
+  piece.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+  span.append(piece);
+  span.onanimationend = (e) => e.target === span && span.remove();
+  layer.append(span);
+}
+
+/** The layer dropped confetti falls in, made on first use. */
+function confettiLayer() {
   if (!dropLayer) {
     const layer = (dropLayer = document.createElement("div"));
     layer.className = "confetti";
@@ -953,13 +974,30 @@ function dropConfetti() {
     document.body.append(layer);
     addEventListener("pointerdown", (e) => popConfetti(layer, e));
   }
-  const span = document.createElement("span");
-  Object.assign(span.style, { left: `${Math.random() * 100}%`, animationDuration: `${9 + Math.random() * 6}s`, animationIterationCount: "1" });
-  const piece = document.createElement("i");
-  piece.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
-  span.append(piece);
-  span.onanimationend = (e) => e.target === span && span.remove();
-  dropLayer.append(span);
+  return dropLayer;
+}
+
+/** Drops confetti in the shape of a frowny face from above the middle of the screen. The pieces fall together, without swaying, so the face holds. */
+function dropFrown() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layer = confettiLayer();
+  const points: [number, number][] = [];
+  for (let i = 0; i < 28; i++) points.push([Math.cos((i / 28) * 2 * Math.PI) * 90, Math.sin((i / 28) * 2 * Math.PI) * 90]); // head
+  for (const x of [-32, 32]) for (const [dx, dy] of [[0, -6], [0, 8]]) points.push([x + dx, -28 + dy]); // eyes
+  for (let i = 0; i <= 8; i++) {
+    const a = Math.PI * (1.2 + (0.6 * i) / 8); // the top of a circle: a frown
+    points.push([Math.cos(a) * 45, 75 + Math.sin(a) * 45]);
+  }
+  for (const [x, y] of points) {
+    const span = document.createElement("span");
+    span.className = "frown";
+    Object.assign(span.style, { left: `calc(50% + ${x - 4.5}px)`, top: `${y - 130}px`, animationDuration: "6s", animationIterationCount: "1" });
+    const piece = document.createElement("i");
+    piece.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+    span.append(piece);
+    span.onanimationend = (e) => e.target === span && span.remove();
+    layer.append(span);
+  }
 }
 
 /** Pops every unpopped piece of confetti in the layer under the press into shards. */

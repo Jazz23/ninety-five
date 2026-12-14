@@ -11,4 +11,9 @@ export class Account extends DurableObject<Env> {
     await this.ctx.storage.put("confetti", total);
     return total;
   }
+
+  async resetConfetti() {
+    await this.ctx.storage.put("confetti", 0);
+    return 0;
+  }
 }
