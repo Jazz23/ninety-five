@@ -219,7 +219,8 @@ details .guesses { margin-top: 12px; }
 /* account page: the email panel and the sign-out panel under it, at the top like other pages, as wide as the email */
 .player-page { display: flex; flex-direction: column; align-items: center; gap: 20px; }
 .account-stack { display: flex; flex-direction: column; gap: 20px; width: max-content; max-width: 100%; }
-.players .account-email { white-space: nowrap; overflow-wrap: normal; }
+/* never narrower than a 25-character email (ch is the width of one character of the email font) */
+.players .account-email { white-space: nowrap; overflow-wrap: normal; min-width: 25ch; }
 .account-stack .btn { width: 100%; }
 /* privacy policy: a rule card in the site's card colors */
 .card.privacy a { color: var(--card-ink); }
