@@ -223,9 +223,8 @@ details .guesses { margin-top: 12px; }
 .player-email { font-size: 18px; overflow-wrap: anywhere; }
 .player-confetti { font: 400 clamp(24px, 6vw, 36px) var(--display); }
 .player-confetti b { font-weight: 400; color: var(--accent); }
-/* privacy policy: a rule card, white with black text */
-.card.privacy { background: #fff; color: #000; }
-.card.privacy p, .card.privacy a { color: #000; }
+/* privacy policy: a rule card in the site's card colors */
+.card.privacy a { color: var(--card-ink); }
 .card.privacy h2 { font-size: 28px; }
 .ad-slot { aspect-ratio: 16 / 9; width: 100%; display: grid; place-items: center; background: #000; color: var(--accent); font: 400 clamp(18px, 4vw, 28px) var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 

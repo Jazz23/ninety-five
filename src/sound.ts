@@ -235,7 +235,7 @@ for (const type of ["pointerdown", "touchend", "keydown", "click"])
 // Phones often leave the audio silent (while still saying "running") after a trip to another app, a locked screen or a call.
 // Throw it away on the way out, so the first tap back starts a fresh one, just like turning Sound off and on.
 document.addEventListener("visibilitychange", () => document.hidden && drop());
-addEventListener("pagehide", drop);
+addEventListener("pagehide", () => drop(true));
 
 // Every button and link pops (X, minus, Leave and Back home buttons lower), and every text box ticks.
 document.addEventListener("click", (e) => {
