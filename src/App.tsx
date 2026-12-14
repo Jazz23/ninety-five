@@ -177,8 +177,9 @@ function Account() {
     clearTimeout(popTimer);
     popTimer = undefined;
     unsentPops = 0;
+    // only frown when there was confetti to lose
+    if (popped) dropFrown();
     setPopped(0);
-    dropFrown();
     await fetch("/api/confetti", { method: "DELETE" }).catch(() => {});
   };
   if (!user) return null;
