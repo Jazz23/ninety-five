@@ -208,7 +208,7 @@ function Account() {
       {/* ad-free games left, and the way to buy more; left of the email panel */}
       <div className="account-buy">
         <Step title="How Many Games?">
-          You currently have <strong>{adFree.toLocaleString()}</strong> ad-free games left. To get more, click the button below. Thank you for supporting us!
+          You currently have <strong>{adFree.toLocaleString()}</strong> ad-free games left. To get more, click below to pay $5 for 500 games! Thank you for supporting us!
         </Step>
         <button type="button" className="btn" onClick={checkout}>Proceed to checkout</button>
       </div>
