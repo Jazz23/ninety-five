@@ -181,7 +181,7 @@ aside .panel-head { justify-content: center; }
 .guesses .secret { align-self: stretch; width: auto; min-height: 0; padding: 18px 10px 12px; gap: 10px; border: 0; background: var(--card); color: var(--card-ink); box-shadow: 0 4px 0 var(--shadow); }
 .guesses .secret b { font-size: 16px; }
 .guesses .secret span { font: 800 15px var(--label); letter-spacing: 0; text-transform: none; color: var(--card-ink); }
-details summary { cursor: pointer; font: 400 16px/41px var(--display); letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 16px 0; border-radius: 8px; width: fit-content; text-align: center; } /* 44px tall, like .btn.small */
+details summary { cursor: pointer; font: 400 16px/41px var(--display); letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 16px 0; border-radius: 8px; width: fit-content; text-align: center; white-space: nowrap; } /* 44px tall, like .btn.small */
 details[open] summary { margin-bottom: 16px; }
 /* a big chevron beside the text, so it reads as a dropdown; it flips when open */
 details summary { list-style: none; display: flex; align-items: center; justify-content: center; gap: 12px; }
