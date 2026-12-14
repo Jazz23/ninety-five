@@ -221,7 +221,7 @@ function Subscribe() {
   return (
     <main className="wrap">
       <div className="ad-page subscribe">
-        <Step title="Don’t want to see ads?">
+        <Step title="Don’t like ads?">
           Thanks for playing! Advertisements help us keep the site running, but we know how obnoxious they can be
           sometimes. So, if you pay $5, you can skip all ads for the next 500 games you play!
         </Step>
