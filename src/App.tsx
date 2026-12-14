@@ -66,6 +66,13 @@ function countPop() {
 }
 addEventListener("pagehide", () => void flushPops());
 
+// Sends the signed-in user to Stripe's payment page for 500 ad-free games.
+async function checkout() {
+  const r = await fetch("/api/checkout", { method: "POST" }).catch(() => null);
+  if (r?.ok) location.href = ((await r.json()) as { url: string }).url;
+  else alert("Checkout didn’t start. Try again?");
+}
+
 export default function App() {
   const path = usePath();
   const code = path.match(/^\/r\/([A-Za-z0-9]{4})$/)?.[1]?.toUpperCase();
@@ -150,11 +157,21 @@ function Account() {
   // each count is 0 until it comes, and when there is nothing to count
   const [games, setGames] = useState({ played: 0, won: 0, lost: 0 });
   const [popped, setPopped] = useState(0);
-  const adFree = 0; // ad-free games aren't stored yet
+  const [adFree, setAdFree] = useState(0);
   useEffect(() => {
     if (user === null) go("/signin"); // not signed in
     if (!user) return;
     let stale = false;
+    // back from Stripe: credit the games if that payment went through, then show the count
+    const paid = new URLSearchParams(location.search).get("checkout");
+    if (paid) history.replaceState(null, "", "/account");
+    (paid
+      ? fetch("/api/checkout/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: paid }) })
+          .then((r) => (r.ok ? r : fetch("/api/adfree")))
+      : fetch("/api/adfree")
+    ).then((r) => (r.ok ? r.json() : null)).then((d: { adFree: number } | null) => {
+      if (!stale && d) setAdFree(d.adFree);
+    }, () => {});
     fetch("/api/games").then((r) => (r.ok ? r.json() : null)).then((d: typeof games | null) => {
       if (!stale && d) setGames(d);
     }, () => {});
@@ -176,6 +193,14 @@ function Account() {
     setMe(null);
     go("/");
   };
+  const deleteAccount = async () => {
+    if (!confirm("Delete your account? Your stats and any ad-free games left are gone for good.")) return;
+    unsentPops = 0;
+    const r = await fetch("/api/account", { method: "DELETE" }).catch(() => null);
+    if (!r?.ok) return alert("Your account wasn’t deleted. Try again?");
+    setMe(null);
+    go("/");
+  };
   if (!user) return null;
   return (
     <main className="wrap player-page">
@@ -185,8 +210,7 @@ function Account() {
         <Step title="How Many Games?">
           You currently have <strong>{adFree.toLocaleString()}</strong> ad-free games left. To get more, click the button below. Thank you for supporting us!
         </Step>
-        {/* payment isn't hooked up yet */}
-        <button type="button" className="btn">Proceed to checkout</button>
+        <button type="button" className="btn" onClick={checkout}>Proceed to checkout</button>
       </div>
       {/* the same look as a row of the game's player panel, as wide as the email */}
       <div className="account-stack">
@@ -207,7 +231,7 @@ function Account() {
         </aside>
         <div className="panel">
           <button type="button" className="btn back leave" onClick={signOut}>Sign out</button>
-          <button type="button" className="btn back leave">Delete account</button>
+          <button type="button" className="btn back leave" onClick={deleteAccount}>Delete account</button>
         </div>
       </div>
       </div>
@@ -242,9 +266,9 @@ function Subscribe() {
           Thanks for playing! Advertisements help us keep the site running, but we know how obnoxious they can be
           sometimes. So, if you pay $5, you can skip all ads for the next 500 games you play!
         </Step>
-        {/* payment isn't hooked up yet: for now it starts Google sign-in, or goes to the account page when already signed in */}
+        {/* buying needs an account to keep the games on: sign-in comes first, and lands on the account page */}
         {me
-          ? <button type="button" className="btn" onClick={() => go("/account")}>Go to my account</button>
+          ? <button type="button" className="btn" onClick={checkout}>Proceed to checkout</button>
           : <a className="btn" href="/auth/google" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Sign in with Google</a>}
         <button type="button" className="btn back leave" onClick={() => go("/")}>Back home</button>
       </div>
@@ -259,7 +283,7 @@ function Privacy() {
     <main className="wrap" style={{ paddingBottom: "var(--section-gap)" }}>
       <article className="card privacy" style={{ maxWidth: 720, margin: "0 auto" }}>
         <h2>Privacy policy</h2>
-        <p>Last updated December 9, 2026.</p>
+        <p>Last updated December 14, 2026.</p>
         <h3>Signing in (optional)</h3>
         <p>
           You can play Hit 95 without an account. If you sign in with Google, we receive only your Google account ID and email
@@ -277,6 +301,11 @@ function Privacy() {
           We show ads from Google AdSense. Google and its partners use cookies to serve ads based on your visits to this and
           other sites. You can turn off personalized ads in <a href="https://myadcenter.google.com">Google's ad settings</a>;
           see <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites that use its services</a>.
+        </p>
+        <h3>Payments</h3>
+        <p>
+          If you buy ad-free games, you pay on a page run by Stripe. Stripe gets your payment details and the email you signed in
+          with; we never see your card. We keep only how many ad-free games you have left. Deleting your account removes it.
         </p>
         <h3>Hosting</h3>
         <p>The site runs on Cloudflare, which may log basic request data (such as IP address) to operate and protect the service.</p>

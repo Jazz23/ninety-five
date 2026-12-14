@@ -62,6 +62,14 @@ export async function handleAuth(req: Request, env: Env, url: URL): Promise<Resp
     return new Response(null, { status: 204, headers: { "Set-Cookie": cookie("session", "", 0) } });
   }
 
+  // deletes everything kept about the signed-in user, then signs them out
+  if (url.pathname === "/api/account" && req.method === "DELETE") {
+    const user = await currentUser(req, env);
+    if (!user) return new Response(null, { status: 401 });
+    await env.ACCOUNT.getByName(user.sub).deleteAll();
+    return new Response(null, { status: 204, headers: { "Set-Cookie": cookie("session", "", 0) } });
+  }
+
   // The email goes only to its owner, for the account page; the Google account ID never leaves the server.
   if (url.pathname === "/api/me") {
     const user = await currentUser(req, env);
