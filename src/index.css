@@ -217,10 +217,12 @@ details .guesses { margin-top: 12px; }
 .ad-page.subscribe { width: min(100%, 480px); }
 .ad-page.subscribe .card p { text-wrap: pretty; }
 /* account page: the email panel and the sign-out panel under it, at the top like other pages, as wide as the email */
-.player-page { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.player-page { display: flex; flex-direction: column; align-items: center; gap: 20px; container-type: inline-size; }
 .account-stack { display: flex; flex-direction: column; gap: 20px; width: max-content; max-width: 100%; }
-/* never narrower than a 23-character email (ch is the width of one character of the email font) */
-.players .account-email { white-space: nowrap; overflow-wrap: normal; min-width: 23ch; }
+/* the email stays on one line, and wraps only when the panel would otherwise go past the edge of the screen.
+   The panel is never narrower than a 23-character email (ch is the width of one character of the email font),
+   unless the screen is too narrow for that: 150px leaves room for the panel's padding and the Email label. */
+.players .account-email { overflow-wrap: anywhere; min-width: min(23ch, 100cqi - 150px); }
 .account-stack .btn { width: 100%; }
 /* privacy policy: a rule card in the site's card colors */
 .card.privacy a { color: var(--card-ink); }
