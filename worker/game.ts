@@ -310,7 +310,7 @@ export function badClue(clue: string, hidden: string, rounds: Round[]): string |
 
 /**
  * Records a scored clue. At 95+ the clues stop and everyone guesses. If the 10th clue still misses,
- * the host has failed: every other player scores 2, the host scores nothing, and the turn ends.
+ * the host has failed: every other player scores 1, the host scores nothing, and the turn ends.
  */
 export function addClue(s: State, clue: string, score: number): "guess" | "failed" | "more" {
   const r = round(s);
@@ -322,7 +322,7 @@ export function addClue(s: State, clue: string, score: number): "guess" | "faile
   }
   if (r.clues.length < MAX_CLUES) return "more";
   r.failed = true;
-  for (const p of s.players) if (p.id !== s.order[s.turn]) p.score += 2;
+  for (const p of s.players) if (p.id !== s.order[s.turn]) p.score += 1;
   s.phase = "roundEnd";
   return "failed";
 }

@@ -18,7 +18,7 @@ The devious Dealer is given 3 words, picks one as their hidden word, then has to
 
 The Dealer is given 3 words, then hides their favorite word\! 
 
-As the Dealer, you’ll give clues to your word, and every clue has a score.  Clues stop once one hits 95% or more OR the Dealer runs out of clues \- they only have 10\!  If the Dealer runs out of clues, they lose and the players each get 2 points\!
+As the Dealer, you’ll give clues to your word, and every clue has a score.  Clues stop once one hits 95% or more OR the Dealer runs out of clues \- they only have 10\!  If the Dealer runs out of clues, they lose and the players each get 1 point\!
 
 ### **Guessing time\!**
 
@@ -28,7 +28,7 @@ If the Dealer doesn’t run out of clues, players have to guess the Dealer’s w
 
 | If your guess is correct you get... | \+2 POINTS\! |
 | :---- | ----: |
-| If the Dealer runs out of clues, every player gets... | \+2 POINTS\! |
+| If the Dealer runs out of clues, every player gets... | \+1 POINT\! |
 | If the Dealer tricks everyone on round 1, they get... | \+1 POINT\! |
 | If the Dealer tricks everyone on round 2, they get... | \+2 POINTS\! |
 | If the Dealer tricks everyone on round 3, they get... | \+3 POINTS\! |
