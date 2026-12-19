@@ -66,9 +66,9 @@ function countPop() {
 }
 addEventListener("pagehide", () => void flushPops());
 
-// Sends the signed-in user to Stripe's payment page for 500 ad-free games.
-async function checkout() {
-  const r = await fetch("/api/checkout", { method: "POST" }).catch(() => null);
+// Sends the host to Stripe's payment page for a $5 tip, which leads back to their room.
+async function tip(code: string) {
+  const r = await fetch(`/api/rooms/${code}/tip`, { method: "POST" }).catch(() => null);
   if (r?.ok) location.href = ((await r.json()) as { url: string }).url;
   else alert("Checkout didn’t start. Try again?");
 }
@@ -76,17 +76,16 @@ async function checkout() {
 export default function App() {
   const path = usePath();
   const code = path.match(/^\/r\/([A-Za-z0-9]{4})$/)?.[1]?.toUpperCase();
-  // the ad ("commercial") page: only the host sees it, between creating a room (or playing again) and the lobby
-  const adCode = path.match(/^\/ad\/([A-Za-z0-9]{4})$/)?.[1]?.toUpperCase();
+  // the tip page: only the host sees it, between creating a room (or playing again) and the lobby
+  const tipCode = path.match(/^\/tip\/([A-Za-z0-9]{4})$/)?.[1]?.toUpperCase();
   return (
     <>
       <Header inGame={!!code} onAccount={path === "/account"} />
-      {code || adCode || path === "/signin" || path === "/subscribe" || path === "/account"
+      {code || tipCode || path === "/signin" || path === "/account"
         ? <meta name="robots" content="noindex" />
         : <link rel="canonical" href={`${SITE}${path === "/privacy" ? "/privacy" : "/"}`} />}
       {code ? <RoomGate code={code} />
-        : adCode ? <AdPage code={adCode} />
-        : path === "/subscribe" ? <Subscribe />
+        : tipCode ? <TipPage code={tipCode} />
         : path === "/signin" ? <SignIn />
         : path === "/account" ? <Account />
         : path === "/privacy" ? <Privacy />
@@ -138,7 +137,7 @@ function SignIn() {
     <main className="wrap">
       <div className="panel stack" style={{ gap: 16, maxWidth: 540, margin: "0 auto" }}>
         <h2 style={{ color: "var(--accent)" }}>Sign in</h2>
-        <p>Optional. Every game works without an account.</p>
+        <p>Optional. Sign in to track your stats!</p>
         {failed && <p className="toast" role="alert">Google sign-in didn’t finish. Try again?</p>}
         <a className="btn" href="/auth/google" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Sign in with Google</a>
       </div>
@@ -157,21 +156,10 @@ function Account() {
   // each count is 0 until it comes, and when there is nothing to count
   const [games, setGames] = useState({ played: 0, won: 0, lost: 0 });
   const [popped, setPopped] = useState(0);
-  const [adFree, setAdFree] = useState(0);
   useEffect(() => {
     if (user === null) go("/signin"); // not signed in
     if (!user) return;
     let stale = false;
-    // back from Stripe: credit the games if that payment went through, then show the count
-    const paid = new URLSearchParams(location.search).get("checkout");
-    if (paid) history.replaceState(null, "", "/account");
-    (paid
-      ? fetch("/api/checkout/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: paid }) })
-          .then((r) => (r.ok ? r : fetch("/api/adfree")))
-      : fetch("/api/adfree")
-    ).then((r) => (r.ok ? r.json() : null)).then((d: { adFree: number } | null) => {
-      if (!stale && d) setAdFree(d.adFree);
-    }, () => {});
     fetch("/api/games").then((r) => (r.ok ? r.json() : null)).then((d: typeof games | null) => {
       if (!stale && d) setGames(d);
     }, () => {});
@@ -194,7 +182,7 @@ function Account() {
     go("/");
   };
   const deleteAccount = async () => {
-    if (!confirm("Delete your account? Your stats and any ad-free games left are gone for good.")) return;
+    if (!confirm("Delete your account? Your stats are gone for good.")) return;
     unsentPops = 0;
     const r = await fetch("/api/account", { method: "DELETE" }).catch(() => null);
     if (!r?.ok) return alert("Your account wasn’t deleted. Try again?");
@@ -204,14 +192,6 @@ function Account() {
   if (!user) return null;
   return (
     <main className="wrap player-page">
-      <div className="account-row">
-      {/* ad-free games left, and the way to buy more; left of the email panel */}
-      <div className="account-buy">
-        <Step title="How Many Games?">
-          You currently have <strong>{adFree.toLocaleString()}</strong> ad-free games left. To get more, click below to pay $5 for 500 games! Thank you for supporting us!
-        </Step>
-        <button type="button" className="btn" onClick={checkout}>Proceed to checkout</button>
-      </div>
       {/* the same look as a row of the game's player panel, as wide as the email */}
       <div className="account-stack">
         <aside className="panel" aria-label="Account">
@@ -234,43 +214,18 @@ function Account() {
           <button type="button" className="btn back leave" onClick={deleteAccount}>Delete account</button>
         </div>
       </div>
-      </div>
     </main>
   );
 }
 
-/* ---------- Ad ("commercial") page: the host only, between creating a room (or playing again) and the lobby ---------- */
+/* ---------- Tip page: the host only, between creating a room (or playing again) and the lobby ---------- */
 
-function AdPage({ code }: { code: string }) {
+function TipPage({ code }: { code: string }) {
   return (
     <main className="wrap">
-      <div className="ad-page">
-        <div className="panel">
-          {/* 16:9, the size of a Google AdSense video ad */}
-          <div className="ad-slot">video advertisement</div>
-        </div>
-        <button type="button" className="btn" onClick={() => go("/subscribe")}>Don’t want to see ads?</button>
+      <div className="tip-page">
+        <button type="button" className="btn" onClick={() => tip(code)}>Leave a $5 tip</button>
         <button type="button" className="btn" onClick={() => go(`/r/${code}`)}>Continue to game</button>
-      </div>
-    </main>
-  );
-}
-
-/* ---------- Subscription page: reached from the ad page ---------- */
-
-function Subscribe() {
-  return (
-    <main className="wrap">
-      <div className="ad-page subscribe">
-        <Step title="Don’t like ads?">
-          Thanks for playing! Advertisements help us keep the site running, but we know how obnoxious they can be
-          sometimes. So, if you pay $5, you can skip all ads for the next 500 games you play!
-        </Step>
-        {/* buying needs an account to keep the games on: sign-in comes first, and lands on the account page */}
-        {me
-          ? <button type="button" className="btn" onClick={checkout}>Proceed to checkout</button>
-          : <a className="btn" href="/auth/google" style={{ display: "grid", placeItems: "center", textDecoration: "none" }}>Sign in with Google</a>}
-        <button type="button" className="btn back leave" onClick={() => go("/")}>Back home</button>
       </div>
     </main>
   );
@@ -283,7 +238,7 @@ function Privacy() {
     <main className="wrap" style={{ paddingBottom: "var(--section-gap)" }}>
       <article className="card privacy" style={{ maxWidth: 720, margin: "0 auto" }}>
         <h2>Privacy policy</h2>
-        <p>Last updated December 14, 2026.</p>
+        <p>Last updated December 19, 2026.</p>
         <h3>Signing in (optional)</h3>
         <p>
           You can play Hit 95 without an account. If you sign in with Google, we receive only your Google account ID and email
@@ -296,16 +251,10 @@ function Privacy() {
           in the room can see them. Clues and guesses are sent to OpenRouter, an AI service, to be scored. A random ID kept in
           your browser's local storage lets you rejoin a room.
         </p>
-        <h3>Ads</h3>
-        <p>
-          We show ads from Google AdSense. Google and its partners use cookies to serve ads based on your visits to this and
-          other sites. You can turn off personalized ads in <a href="https://myadcenter.google.com">Google's ad settings</a>;
-          see <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites that use its services</a>.
-        </p>
         <h3>Payments</h3>
         <p>
-          If you buy ad-free games, you pay on a page run by Stripe. Stripe gets your payment details and the email you signed in
-          with; we never see your card. We keep only how many ad-free games you have left. Deleting your account removes it.
+          If you leave a tip, you pay on a page run by Stripe. Stripe gets your payment details and the email you enter there;
+          we never see your card.
         </p>
         <h3>Hosting</h3>
         <p>The site runs on Cloudflare, which may log basic request data (such as IP address) to operate and protect the service.</p>
@@ -320,50 +269,24 @@ function Privacy() {
   );
 }
 
-/* ---------- Rewarded ads (Google's Ad Placement API, script tag in index.html) ---------- */
-
-const pushAd = (o: object) => ((window as { adsbygoogle?: object[] }).adsbygoogle ??= []).push(o);
-const adsReady = new Promise<void>((onReady) => pushAd({ preloadAdBreaks: "on", onReady }));
-
 /* ---------- Landing (from the design artifact) ---------- */
 
 function Landing() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [showAd, setShowAd] = useState<(() => void) | null>(null);
-  // shortcut: client-side gate, and no ad (blocker, no fill) means no gate; Google has no server check for web rewarded ads
   const create = async () => {
     setBusy(true);
     setErr("");
     try {
       const res = await fetch("/api/rooms", { method: "POST" });
       if (!res.ok) throw new Error(await res.text());
-      go(`/ad/${(await res.json()).code}`); // the host sees the ad page first; joiners go straight to /r/
+      go(`/tip/${(await res.json()).code}`); // the host sees the tip page first; joiners go straight to /r/
     } catch (e) {
       setErr(`Couldn't start a room: ${(e as Error).message}`);
       setBusy(false);
     }
   };
-  const offerAd = () =>
-    pushAd({
-      type: "reward",
-      name: "create-room",
-      beforeReward: (show: () => void) => setShowAd(() => show),
-      adDismissed: () => setErr("Watch the whole ad to create a room."),
-      adViewed: create,
-      adBreakDone: ({ breakStatus }: { breakStatus: string }) => {
-        setShowAd(null);
-        if (breakStatus === "dismissed") offerAd();
-      },
-    });
-  useEffect(() => {
-    let mounted = true;
-    adsReady.then(() => mounted && offerAd());
-    return () => {
-      mounted = false;
-    };
-  }, []);
   const c = code.toUpperCase();
   // The last code the server didn't say was missing. An unreachable server counts, so joining can report it.
   const [joinable, setJoinable] = useState("");
@@ -409,8 +332,8 @@ function Landing() {
             <button className="btn" disabled={!c || joinable !== c}>Join</button>
           </div>
           <label htmlFor="new">Don’t have a code?</label>
-          <button id="new" type="button" className="btn" onClick={showAd ?? create} disabled={busy}>
-            {busy ? <span className="dots">Creating</span> : showAd ? "Watch an ad to create a room" : "Create a room"}
+          <button id="new" type="button" className="btn" onClick={create} disabled={busy}>
+            {busy ? <span className="dots">Creating</span> : "Create a room"}
           </button>
           {err && <p className="toast" role="alert">{err}</p>}
         </form>
@@ -977,8 +900,8 @@ function Over({ v, send }: { v: View; send: Send }) {
         </ul>
       </section>
       <div className="row" style={{ justifyContent: "center" }}>
-        {/* the room host sees the ad page first, whose "Continue to game" brings them back to this room's lobby */}
-        <button className="btn" onClick={() => (send({ t: "again" }), v.me === v.creatorId && go(`/ad/${v.code}`))}>Play again</button>
+        {/* the room host sees the tip page first, whose "Continue to game" brings them back to this room's lobby */}
+        <button className="btn" onClick={() => (send({ t: "again" }), v.me === v.creatorId && go(`/tip/${v.code}`))}>Play again</button>
         <button className="btn back leave" onClick={() => (send({ t: "leave" }), go("/"))}>Back home</button>
       </div>
     </section>

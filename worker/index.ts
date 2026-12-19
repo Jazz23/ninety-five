@@ -1,5 +1,5 @@
 import { currentUser, handleAuth } from "./auth.ts";
-import { checkoutPaid, createCheckout, GAMES_PER_PURCHASE } from "./stripe.ts";
+import { createTip } from "./stripe.ts";
 export { Room } from "./room.ts";
 export { Account } from "./account.ts";
 
@@ -33,26 +33,6 @@ export default {
       return Response.json(await env.ACCOUNT.getByName(user.sub).games());
     }
 
-    // ad-free games: GET how many are left; POST /api/checkout to get a Stripe payment page URL;
-    // POST { id } to /api/checkout/complete when back from it, to credit the games if that session was paid
-    if (url.pathname === "/api/adfree" && request.method === "GET") {
-      const user = await currentUser(request, env);
-      if (!user) return new Response(null, { status: 401 });
-      return Response.json({ adFree: await env.ACCOUNT.getByName(user.sub).adFree() });
-    }
-    if (url.pathname === "/api/checkout" && request.method === "POST") {
-      const user = await currentUser(request, env);
-      if (!user) return new Response(null, { status: 401 });
-      return Response.json({ url: await createCheckout(env, user, url.origin) });
-    }
-    if (url.pathname === "/api/checkout/complete" && request.method === "POST") {
-      const user = await currentUser(request, env);
-      if (!user) return new Response(null, { status: 401 });
-      const { id } = await request.json<{ id: unknown }>().catch(() => ({ id: null }));
-      if (typeof id !== "string" || !(await checkoutPaid(env, user, id))) return new Response("not paid", { status: 402 });
-      return Response.json({ adFree: await env.ACCOUNT.getByName(user.sub).creditCheckout(id, GAMES_PER_PURCHASE) });
-    }
-
     if (url.pathname === "/api/rooms" && request.method === "POST") {
       for (let i = 0; i < 10; i++) {
         const code = newCode();
@@ -64,6 +44,10 @@ export default {
 
     const exists = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{4})$/);
     if (exists && request.method === "GET") return env.ROOM.getByName(exists[1]).fetch("https://room/exists");
+
+    // a tip from the room's host: a Stripe payment page URL that leads back to the room
+    const tip = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{4})\/tip$/);
+    if (tip && request.method === "POST") return Response.json({ url: await createTip(env, tip[1], url.origin) });
 
     const ws = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{4})\/ws$/);
     if (ws) return env.ROOM.getByName(ws[1]).fetch(request);

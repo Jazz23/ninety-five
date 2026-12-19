@@ -13,7 +13,7 @@ bun dev
 | Variable | What |
 | :-- | :-- |
 | `OPENROUTER_API_KEY` | OpenRouter key. Used for Jev (`typesafe/jev-1.14`), which scores clues and checks guesses. |
-| `STRIPE_SECRET_KEY` | Stripe secret key. Used for Checkout, where signed-in users buy 500 ad-free games for $5. |
+| `STRIPE_SECRET_KEY` | Stripe secret key. Used for Checkout, where room hosts can leave a $5 tip. |
 
 Words are dealt from `NOUNS.txt` (one per line, `#` comments allowed).
 

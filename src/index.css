@@ -211,11 +211,8 @@ details .guesses { margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .dots::after { animation: none; } }
 
 
-/* ad page and subscription page: one centered column */
-.ad-page { display: flex; flex-direction: column; gap: 16px; width: min(100%, 560px); margin: 0 auto; }
-/* subscribe page: wider card so the closing word doesn't wrap onto a line by itself */
-.ad-page.subscribe { width: min(100%, 480px); }
-.ad-page.subscribe .card p { text-wrap: pretty; }
+/* tip page: one column in the middle of the screen, whatever the header and footer take up */
+.tip-page { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 16px; width: min(100% - 40px, 560px); }
 /* account page: the email panel and the sign-out panel under it, at the top like other pages, as wide as the email */
 .player-page { display: flex; flex-direction: column; align-items: center; gap: 20px; container-type: inline-size; }
 .account-stack { display: flex; flex-direction: column; gap: 20px; width: max-content; max-width: 100%; }
@@ -224,14 +221,9 @@ details .guesses { margin-top: 12px; }
    unless the screen is too narrow for that: 150px leaves room for the panel's padding and the Email label. */
 .players .account-email { overflow-wrap: anywhere; min-width: min(23ch, 100cqi - 150px); }
 .account-stack .btn { width: 100%; }
-/* the How Many Games card and its checkout button, to the left of the email panel; above it when the screen is too narrow */
-.account-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 20px; max-width: 100%; }
-.account-buy { display: flex; flex-direction: column; gap: 20px; width: min(100%, 340px); }
-.account-buy .btn { width: 100%; }
 /* privacy policy: a rule card in the site's card colors */
 .card.privacy a { color: var(--card-ink); }
 .card.privacy h2 { font-size: 28px; }
-.ad-slot { aspect-ratio: 16 / 9; width: 100%; display: grid; place-items: center; background: #000; color: var(--accent); font: 400 clamp(18px, 4vw, 28px) var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 
 /* rounds / dealer bonus tallies */
 .progress { display: flex; flex-wrap: wrap; gap: 12px; }
