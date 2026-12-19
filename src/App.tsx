@@ -434,7 +434,7 @@ function HowSteps() {
       <Step title="1: Dealer time!">The Dealer is chosen! The Dealer is given 3 words and gets to pick their favorite!</Step>
       <Step title="2: Clue time!">
         The Dealer gives clues to their word. Clue Time ends once the Dealer gives a clue that hits 95% or more OR the
-        Dealer runs out of clues - they only have 10! If the Dealer runs out, they lose and each player gets 2 points!
+        Dealer runs out of clues - they only have 10! If the Dealer runs out, they lose and each player gets 1 point!
       </Step>
       <Step title="3: Guess time!">
         If the Dealer hits 95% or more, the players have to guess the Dealer’s word. Whoever guesses right gets 2 points and

@@ -98,7 +98,7 @@ describe("clues", () => {
     expect(g.addClue(s, "b", 95)).toBe("guess");
     expect(s.phase).toBe("guessing");
   });
-  test("10 misses: everyone else +2, host nothing, and the turn ends", () => {
+  test("10 misses: everyone else +1, host nothing, and the turn ends", () => {
     const s = game();
     const h = g.host(s)!;
     for (let i = 0; i < 9; i++) expect(g.addClue(s, `c${"x".repeat(i)}`, 94)).toBe("more");
@@ -106,7 +106,7 @@ describe("clues", () => {
     expect(s.phase).toBe("roundEnd");
     expect(g.round(s).failed).toBe(true);
     expect(h.score).toBe(0);
-    for (const p of guessers(s)) expect(p.score).toBe(2);
+    for (const p of guessers(s)) expect(p.score).toBe(1);
     expect(g.view(s, guessers(s)[0].id, all(s)).players.find((p) => p.id === h.id)!.hidden).toBe(h.hidden);
     g.advance(s);
     expect(s.turn).toBe(1);
@@ -122,7 +122,7 @@ describe("clues", () => {
     g.advance(s);
     for (let i = 0; i < 10; i++) g.addClue(s, `m${"x".repeat(i)}`, 50);
     expect(h.score).toBe(1);
-    for (const p of guessers(s)) expect(p.score).toBe(2);
+    for (const p of guessers(s)) expect(p.score).toBe(1);
     g.advance(s);
     expect(s.turn).toBe(1);
   });
